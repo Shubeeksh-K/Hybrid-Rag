@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import streamlit as st  # noqa: E402
 
+from app import core  # noqa: E402
 from app.core import DENSE_MODES, MODES, STRATEGIES, STRATEGY_INFO, build_retriever  # noqa: E402
 from src.retrieval.dense import PRESETS  # noqa: E402
 
@@ -50,6 +51,55 @@ with st.sidebar:
     k = st.slider("Results (k)", 1, 20, 5)
     budget = st.slider("Token budget", 250, 4000, 1500, step=250,
                        help="How many tokens of retrieved text a reader (or the LLM) gets.")
+    show_source = st.checkbox("Show LaTeX source", help="Show passages as raw LaTeX instead of rendered math.")
+
+EXAMPLES = [
+    "What does Noether's theorem say?",
+    "How is the Feynman propagator defined?",
+    r"(\Box - m^2)\phi = 0",
+    "Ward identity in QED",
+]
+
+
+# ---------------------------------------------------------------- display helpers
+
+def render_passage(text: str) -> None:
+    """Draw a chunk: prose as markdown, display math with KaTeX, the rest raw."""
+    if show_source:
+        st.code(text, language="latex")
+        return
+    for seg in core.segments(text):
+        if not seg.renderable:
+            st.code(seg.content, language="latex")
+        elif seg.kind == "math":
+            st.latex(seg.content)
+        else:
+            st.markdown(seg.content)
+
+
+def chunk_facts(c) -> str:
+    facts = [f"`{c.chunk_id}`", c.chunk_type, f"Final.tex L{c.line_start}\u2013{c.line_end}", f"{c.n_tokens} tokens"]
+    if c.cut_equation_ids:
+        facts.append(f"cuts {len(c.cut_equation_ids)} equation(s)")
+    return " \u00b7 ".join(facts)
+
+
+def render_hit(row: core.BudgetRow, expanded: bool) -> None:
+    h, c = row.hit, row.hit.chunk
+    with st.container(border=True):
+        head, score = st.columns([5, 1])
+        head.markdown(f"**#{h.rank}** \u00a0 {core.heading(c.header_path)}")
+        score.markdown(f"score **{h.score:.3f}**")
+        st.caption(chunk_facts(c) + ("" if row.within_budget else " \u00b7 **beyond the token budget**"))
+        if h.signals:  # hybrid only: normalized per-signal scores
+            for col, name in zip(st.columns(len(core.SIGNALS)), core.SIGNALS):
+                v = h.signals.get(name)
+                col.progress(min(max(v or 0.0, 0.0), 1.0), text=f"{name} {v:.2f}" if v is not None else f"{name} \u2013")
+        if h.parent is not None:
+            st.caption(f"Parent ({h.parent.chunk_type}): {core.heading(h.parent.header_path)}, "
+                       f"L{h.parent.line_start}\u2013{h.parent.line_end}, {h.parent.n_tokens} tokens")
+        with st.expander("Passage", expanded=expanded):
+            render_passage(c.text)
 
 # ---------------------------------------------------------------- page
 
@@ -64,11 +114,34 @@ except FileNotFoundError as exc:
 
 st.caption(f"Index `{strategy}`: {len(retriever.chunks):,} chunks.")
 
+if "query" not in st.session_state:
+    st.session_state.query = EXAMPLES[0]
+st.text_input("Question or LaTeX", key="query",
+              help="Plain English, LaTeX, or both. Math in the query switches on the symbol signal.")
+for col, ex in zip(st.columns(len(EXAMPLES)), EXAMPLES):
+    col.button(ex, use_container_width=True, on_click=lambda ex=ex: st.session_state.update(query=ex))
+query = st.session_state.query
+
 tab_search, tab_compare, tab_answer, tab_derivation = st.tabs(
     ["Search", "Compare chunkers", "Answer", "Check a derivation"])
 
 with tab_search:
-    st.info("Coming next: ranked chunks with section path, line range and per-signal scores.")
+    try:
+        hits = core.search(retriever, query, k=k, mode=mode, dense_mode=dense_mode)
+    except ValueError as exc:
+        st.error(str(exc))
+        hits = []
+    if not query.strip():
+        st.info("Type a question above.")
+    elif not hits:
+        st.warning("No results.")
+    else:
+        rows = core.with_budget(hits, budget)
+        n_in = sum(r.within_budget for r in rows)
+        st.caption(f"{mode} search" + (f", dense mode {dense_mode}" if mode in ("hybrid", "rrf", "dense") else "")
+                   + f". A reader with {budget} tokens reaches the first {n_in} of {len(rows)} results.")
+        for i, row in enumerate(rows):
+            render_hit(row, expanded=(i == 0))
 with tab_compare:
     st.info("Coming soon: one query through all five chunkers, top hit of each.")
 with tab_answer:
