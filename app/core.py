@@ -70,6 +70,32 @@ def with_budget(hits: list[Hit], budget: int) -> list[BudgetRow]:
     return rows
 
 
+@dataclass
+class CompareRow:
+    strategy: str
+    hit: Hit | None
+    n_chunks: int
+
+
+def compare(retrievers: dict[str, Retriever], query: str, mode: str = "hybrid",
+            dense_mode: str = "full") -> list[CompareRow]:
+    """Run one query through every chunker and keep each one's top hit.
+
+    Every retriever gets the same query and settings, so the only difference
+    between rows is how the notes were split.
+    """
+    rows = []
+    for s, r in retrievers.items():
+        hits = search(r, query, k=1, mode=mode, dense_mode=dense_mode)
+        rows.append(CompareRow(s, hits[0] if hits else None, len(r.chunks)))
+    return rows
+
+
+def shared_lines(a: Hit, b: Hit) -> bool:
+    """Do two hits cover overlapping lines of Final.tex?"""
+    return a.chunk.line_start <= b.chunk.line_end and b.chunk.line_start <= a.chunk.line_end
+
+
 # ---------------------------------------------------------------- LaTeX display
 
 @dataclass

@@ -101,6 +101,22 @@ def render_hit(row: core.BudgetRow, expanded: bool) -> None:
         with st.expander("Passage", expanded=expanded):
             render_passage(c.text)
 
+
+def render_compare_card(row: core.CompareRow) -> None:
+    h = row.hit
+    with st.container(border=True):
+        st.markdown(f"**{row.strategy}** \u00a0 <small>{STRATEGY_INFO[row.strategy]}</small>",
+                    unsafe_allow_html=True)
+        if h is None:
+            st.caption("No result.")
+            return
+        c = h.chunk
+        st.markdown(core.heading(c.header_path))
+        st.caption(chunk_facts(c) + f" \u00b7 score {h.score:.3f}")
+        with st.expander("Passage"):
+            render_passage(c.text)
+
+
 # ---------------------------------------------------------------- page
 
 st.title("QFT-RAG")
@@ -119,7 +135,7 @@ if "query" not in st.session_state:
 st.text_input("Question or LaTeX", key="query",
               help="Plain English, LaTeX, or both. Math in the query switches on the symbol signal.")
 for col, ex in zip(st.columns(len(EXAMPLES)), EXAMPLES):
-    col.button(ex, use_container_width=True, on_click=lambda ex=ex: st.session_state.update(query=ex))
+    col.button(ex, width="stretch", on_click=lambda ex=ex: st.session_state.update(query=ex))
 query = st.session_state.query
 
 tab_search, tab_compare, tab_answer, tab_derivation = st.tabs(
@@ -143,7 +159,38 @@ with tab_search:
         for i, row in enumerate(rows):
             render_hit(row, expanded=(i == 0))
 with tab_compare:
-    st.info("Coming soon: one query through all five chunkers, top hit of each.")
+    st.caption("The same query and search settings for all five chunkers; only the way the notes were "
+               "split differs. (The chunker selected in the sidebar is ignored here.)")
+    if not st.session_state.get("compare_on"):
+        # Loading all five indexes takes a while the first time, so only on request.
+        st.button("Compare all five chunkers", type="primary",
+                  on_click=lambda: st.session_state.update(compare_on=True))
+    elif not query.strip():
+        st.info("Type a question above.")
+    else:
+        with st.spinner("Searching all five indexes..."):
+            rows = core.compare({s: get_retriever(s) for s in STRATEGIES}, query, mode=mode, dense_mode=dense_mode)
+        found = [r for r in rows if r.hit]
+        table = []
+        for r in rows:
+            c = r.hit.chunk if r.hit else None
+            agrees = [o.strategy for o in found if r.hit and o is not r and core.shared_lines(r.hit, o.hit)]
+            table.append({
+                "chunker": r.strategy,
+                "chunks in index": r.n_chunks,
+                "top hit": core.heading(c.header_path).split(" > ")[-1] if c else "\u2013",
+                "lines": f"{c.line_start}\u2013{c.line_end}" if c else "\u2013",
+                "tokens": c.n_tokens if c else None,
+                f"fits {budget}-token budget": (c.n_tokens <= budget) if c else None,
+                "cut equations": len(c.cut_equation_ids) if c else None,
+                "same lines as": ", ".join(agrees) or "\u2013",
+            })
+        st.dataframe(table, hide_index=True, width="stretch")
+        st.caption("Bigger chunks contain the answer more often but cost more reading, which is why the project "
+                   "also scores hits within a token budget. The hierarchical index mixes section, derivation and "
+                   "leaf chunks, so its top hit can be a whole section.")
+        for r in rows:
+            render_compare_card(r)
 with tab_answer:
     st.info("Coming soon: grounded answer with citations.")
 with tab_derivation:

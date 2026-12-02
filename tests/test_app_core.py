@@ -97,3 +97,27 @@ def test_equation_cut_by_a_chunk_boundary_stays_raw_but_prose_renders():
 
 def test_heading_replaces_latex_quotes():
     assert core.heading("3 Representations: ``field representations''") == "3 Representations: “field representations”"
+
+
+# ---------------------------------------------------------------- compare chunkers
+
+def test_compare_runs_the_same_query_through_every_chunker():
+    small = Retriever("a", chunks=[chunk(1, "Noether current is conserved."), chunk(2, "Wick contractions.")])
+    big = Retriever("b", chunks=[chunk(3, "Wick contractions. Noether current is conserved. More text.")])
+    rows = core.compare({"a": small, "b": big}, "Noether current")
+    assert [(r.strategy, r.hit.chunk.chunk_id, r.n_chunks) for r in rows] == [("a", "c1", 2), ("b", "c3", 1)]
+    assert all(r.hit.rank == 1 for r in rows)
+
+
+def test_compare_with_empty_query_gives_rows_without_hits():
+    rows = core.compare({"a": Retriever("a", chunks=[chunk(1, "x")])}, "  ")
+    assert rows[0].hit is None
+
+
+def test_shared_lines_detects_overlapping_source_spans():
+    def hit(start, end):
+        c = chunk(start, "x")
+        c.line_start, c.line_end = start, end
+        return core.Hit(1, 1.0, c)
+    assert core.shared_lines(hit(10, 20), hit(20, 30))
+    assert not core.shared_lines(hit(10, 19), hit(20, 30))
