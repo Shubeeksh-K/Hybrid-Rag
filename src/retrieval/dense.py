@@ -65,7 +65,10 @@ class SentenceTransformerEmbedder:
         if self._model is None:
             import torch
             from sentence_transformers import SentenceTransformer
-            device = "mps" if torch.backends.mps.is_available() else "cpu"
+            # Recent PyTorch MPS kernels use Metal APIs missing on macOS 14.
+            use_mps = (torch.backends.mps.is_available()
+                       and torch.backends.mps.is_macos_or_newer(15, 0))
+            device = "mps" if use_mps else "cpu"
             self._model = SentenceTransformer(
                 self.model_name, device=device, trust_remote_code=self.trust_remote_code)
             self._model.max_seq_length = self.max_seq_length

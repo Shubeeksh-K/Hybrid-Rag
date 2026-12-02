@@ -9,9 +9,18 @@ OLLAMA_URL = "http://localhost:11434"
 DEFAULT_MODEL = "granite4.2:8b"
 
 
+class IncompleteResponseError(ValueError):
+    def __init__(self, message: str, raw_response: str):
+        super().__init__(message)
+        self.raw_response = raw_response
+
+
 class LLM:
     def chat(self, system: str, user: str) -> str:  # pragma: no cover - interface
         raise NotImplementedError
+
+    def chat_json(self, system: str, user: str, schema: dict) -> str:
+        return self.chat(system, user)
 
 
 @dataclass
@@ -21,15 +30,35 @@ class OllamaLLM(LLM):
     temperature: float = 0.0
     num_ctx: int = 8192
     timeout: int = 600
+    max_output_tokens: int | None = None
 
     def chat(self, system: str, user: str) -> str:
+        return self._chat(system, user)
+
+    def chat_json(self, system: str, user: str, schema: dict) -> str:
+        return self._chat(system, user, schema)
+
+    def _chat(self, system: str, user: str, schema: dict | None = None) -> str:
         body = {"model": self.model, "stream": False,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 "options": {"temperature": self.temperature, "num_ctx": self.num_ctx}}
+        if self.max_output_tokens is not None:
+            if self.max_output_tokens <= 0:
+                raise ValueError("The output-token limit must be positive.")
+            body["options"]["num_predict"] = self.max_output_tokens
+        if schema is not None:
+            body["format"] = schema
         req = urllib.request.Request(f"{self.url}/api/chat", json.dumps(body).encode(),
                                      {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            return json.loads(resp.read())["message"]["content"].strip()
+            result = json.loads(resp.read())
+        text = result["message"]["content"].strip()
+        if result.get("done_reason") == "length" or result.get("done") is False:
+            raise IncompleteResponseError(
+                "The model reached an output limit or returned an incomplete response; verdict withheld.",
+                text,
+            )
+        return text
 
 
 @dataclass

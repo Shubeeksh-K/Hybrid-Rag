@@ -1,5 +1,7 @@
+import sys
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -7,7 +9,7 @@ import pytest
 from src.chunking.base import CHUNK_TOKENS  # noqa: F401  (keeps import path check)
 from src.parser.normalizer import symbols_of_latex, symbols_of_query, symbols_of_text
 from src.retrieval.bm25 import BM25, lexical_tokens
-from src.retrieval.dense import DenseIndex, mrl_vectors
+from src.retrieval.dense import DenseIndex, SentenceTransformerEmbedder, mrl_vectors
 from src.retrieval.hybrid import CHUNK_DIR, Retriever
 
 HAVE_CHUNKS = (CHUNK_DIR / "chunks_equation.jsonl").exists()
@@ -49,6 +51,26 @@ def test_bm25_ranks_matching_doc_first():
 
 
 # ---- dense (fake embedder, no model download) ---------------------------------
+@pytest.mark.parametrize("available, modern_macos, expected", [
+    (True, False, "cpu"),
+    (True, True, "mps"),
+    (False, False, "cpu"),
+])
+def test_embedding_device_avoids_unsupported_metal(monkeypatch, available, modern_macos, expected):
+    monkeypatch.setattr("torch.backends.mps.is_available", lambda: available)
+    monkeypatch.setattr("torch.backends.mps.is_macos_or_newer", lambda *args: modern_macos)
+    calls = []
+
+    def fake_model(name, **kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace()
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers",
+                        SimpleNamespace(SentenceTransformer=fake_model))
+    SentenceTransformerEmbedder("test-model", "test")._load()
+    assert calls[0]["device"] == expected
+
+
 class FakeEmbedder:
     key, layer_norm = "fake", False
 
