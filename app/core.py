@@ -6,10 +6,14 @@ retrievers are built by the caller (and cached there).
 """
 from __future__ import annotations
 
+import json
 import re
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.rag.llm import OLLAMA_URL
 from src.retrieval.dense import DenseIndex, Embedder
 from src.retrieval.hybrid import Hit, Retriever
 
@@ -20,6 +24,7 @@ STRATEGIES = ["recursive", "fixed", "section", "equation", "hierarchical"]
 MODES = ["hybrid", "rrf", "bm25", "dense", "symbol"]
 DENSE_MODES = ["full", "funnel", "short"]
 SIGNALS = ["dense", "bm25", "symbol"]
+DEFAULT_MODEL = "llama3.2:3b"  # fits in 8 GB RAM; the code-wide default granite4.2:8b needs more
 
 STRATEGY_INFO = {
     "recursive": "Baseline: split on paragraphs/lines, merge to 256 tokens (RAG-library default).",
@@ -124,6 +129,8 @@ _MACROS = [
     (re.compile(r"\\cal\b"), r"\\mathcal"),
     (re.compile(r"\\mbox\b"), r"\\text"),
     (re.compile(r"\\cite\{[^{}]*\}"), "[ref]"),
+    (re.compile(r"\\cross\b"), r"\\bar"),             # Date's slashed letter (like hbar); bar is close
+    (re.compile(r"\\hfill\b"), ""),
     (re.compile(r"(?<!\\)\\\n"), "~\n"),               # backslash-newline is a control space in TeX
 ]
 _DROP = re.compile(r"\\label\{[^{}]*\}|\\nonumber\b|\\notag\b")
@@ -223,6 +230,34 @@ def _brace_depth(s: str) -> int:
     return depth
 
 
+_DOLLAR = r"(?<!\\)\$"
+
+
+def _escape_stray_dollar(text: str) -> str:
+    """A chunk boundary can cut an inline formula, leaving one unpaired $: escape it.
+
+    If the text before the first $ looks like math, the chunk starts inside a
+    formula and that $ is the stray one; otherwise the chunk ends inside one.
+    """
+    marks = [m.start() for m in re.finditer(_DOLLAR, text)]
+    if len(marks) % 2 == 0:
+        return text
+    stray = marks[0] if re.search(r"[\\^_{}=]", text[:marks[0]]) else marks[-1]
+    return text[:stray] + "\\" + text[stray:]
+
+
+def fix_inline_math(text: str) -> str:
+    """Apply Date's macro translations inside $...$ so KaTeX can draw inline math."""
+    def fix(m: re.Match) -> str:
+        body = m.group(1)
+        for pat, rep in _MACROS:
+            body = pat.sub(rep, body)
+        if _brace_depth(body) != 0:  # unbalanced in the source: KaTeX would show an error
+            return "\\$" + m.group(1) + "\\$"
+        return "$" + body + "$"
+    return re.sub(_DOLLAR + r"(.+?)" + _DOLLAR, fix, _escape_stray_dollar(text), flags=re.DOTALL)
+
+
 def _prose(text: str) -> str:
     """Prose with inline $...$ for st.markdown: drop LaTeX-only markup, keep the math."""
     text = _DROP.sub("", text)
@@ -230,9 +265,12 @@ def _prose(text: str) -> str:
     text = re.sub(r"\\(cite|ref|eqref)\{[^{}]*\}", "[ref]", text)
     text = re.sub(r"(?<!\\)~", " ", text)
     text = text.replace("``", "\u201c").replace("''", "\u201d")
-    # Markdown would turn these into lists, quotes or headings at line starts.
-    text = re.sub(r"^(\s*)([#>*+-])", r"\1\\\2", text, flags=re.MULTILINE)
-    return text.strip()
+    # Markdown would turn these into lists, quotes or headings at line starts;
+    # escape them outside inline math only (inside, "\\-" would break the formula).
+    parts = re.split("(" + _DOLLAR + ".+?" + _DOLLAR + ")", _escape_stray_dollar(text), flags=re.DOTALL)
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r"^(\s*)([#>*+-])", r"\1\\\2", parts[i], flags=re.MULTILINE)
+    return fix_inline_math("".join(parts)).strip()
 
 
 def heading(path: str) -> str:
@@ -276,3 +314,37 @@ def segments(text: str) -> list[Segment]:
         # A diagram outside any math environment: show the whole chunk raw.
         return [Segment("text", text, False)]
     return out
+
+
+# ---------------------------------------------------------------- answering (Ollama)
+
+def ollama_models(url: str = OLLAMA_URL, timeout: float = 2.0) -> list[str] | None:
+    """Installed model names, or None if the Ollama server is not reachable."""
+    try:
+        with urllib.request.urlopen(f"{url}/api/tags", timeout=timeout) as resp:
+            data = json.loads(resp.read())
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+    return sorted(m["name"] for m in data.get("models", []))
+
+
+def pick_model(models: list[str]) -> str:
+    """Prefer the 8 GB-friendly default, else the first installed model."""
+    for name in (DEFAULT_MODEL, "llama3.2:latest"):
+        if name in models:
+            return name
+    return models[0] if models else DEFAULT_MODEL
+
+
+def mark_citations(text: str, n_sources: int) -> str:
+    """Bold valid citations like [2]; strike citations to sources that do not exist.
+
+    A run such as [1][2] is bolded as one group, since "**[1]****[2]**" is not
+    reliable markdown. Inline math gets the same macro fixes as the passages.
+    """
+    def rep(m: re.Match) -> str:
+        nums = [int(n) for n in re.findall(r"\d+", m.group(0))]
+        if all(1 <= n <= n_sources for n in nums):
+            return "**" + m.group(0) + "**"
+        return " ".join(f"**[{n}]**" if 1 <= n <= n_sources else f"~~[{n}]~~" for n in nums)
+    return re.sub(r"(?:\[\d+\])+", rep, fix_inline_math(text))

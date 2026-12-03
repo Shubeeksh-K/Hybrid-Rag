@@ -121,3 +121,50 @@ def test_shared_lines_detects_overlapping_source_spans():
         return core.Hit(1, 1.0, c)
     assert core.shared_lines(hit(10, 20), hit(20, 30))
     assert not core.shared_lines(hit(10, 19), hit(20, 30))
+
+
+# ---------------------------------------------------------------- answering
+
+def test_ollama_models_lists_names_or_none_when_server_is_down(monkeypatch):
+    import io, json, urllib.error
+    monkeypatch.setattr("urllib.request.urlopen", lambda url, timeout: io.BytesIO(
+        json.dumps({"models": [{"name": "qwen:7b"}, {"name": "llama3.2:3b"}]}).encode()))
+    assert core.ollama_models() == ["llama3.2:3b", "qwen:7b"]
+
+    def down(url, timeout):
+        raise urllib.error.URLError("connection refused")
+    monkeypatch.setattr("urllib.request.urlopen", down)
+    assert core.ollama_models() is None
+
+
+def test_pick_model_prefers_the_small_default():
+    assert core.pick_model(["granite4.2:8b", "llama3.2:3b"]) == "llama3.2:3b"
+    assert core.pick_model(["granite4.2:8b"]) == "granite4.2:8b"
+    assert core.pick_model([]) == core.DEFAULT_MODEL
+
+
+def test_mark_citations_bolds_valid_and_strikes_invalid():
+    assert core.mark_citations("It is conserved [1][3].", 2) == "It is conserved **[1]** ~~[3]~~."
+
+
+def test_adjacent_citations_are_bolded_as_one_group():
+    assert core.mark_citations("Conserved [1][2].", 2) == "Conserved **[1][2]**."
+
+
+def test_inline_math_gets_macro_fixes_in_answers_and_passages():
+    assert core.mark_citations(r"Here $\delta \cal{L}$ varies [1].", 1) == r"Here $\delta \mathcal{L}$ varies **[1]**."
+    assert core.segments(r"with $\dsl{p}$ the slash") == [core.Segment("text", r"with $\not{p}$ the slash")]
+
+
+def test_line_start_minus_is_escaped_in_prose_but_not_in_math():
+    seg = core.segments("Then\n- a list item, and $x =\n-y$ holds.")[0]
+    assert seg.content == "Then\n\\- a list item, and $x =\n-y$ holds."
+
+
+def test_broken_inline_math_is_shown_as_text_not_sent_to_katex():
+    # chunk ends inside a formula: the last $ is the stray one
+    assert core.fix_inline_math(r"with $a$ and cut $x + y") == r"with $a$ and cut \$x + y"
+    # chunk starts inside a formula: the first $ is the stray one
+    assert core.fix_inline_math(r"\phi^2$ is the mass term, $m$ the mass") == r"\phi^2\$ is the mass term, $m$ the mass"
+    assert core.fix_inline_math(r"a $\frac{1}{2$ b") == r"a \$\frac{1}{2\$ b"
+    assert core.fix_inline_math(r"fine $\cal{L}$ text") == r"fine $\mathcal{L}$ text"

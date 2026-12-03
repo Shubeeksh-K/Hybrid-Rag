@@ -17,6 +17,8 @@ import streamlit as st  # noqa: E402
 
 from app import core  # noqa: E402
 from app.core import DENSE_MODES, MODES, STRATEGIES, STRATEGY_INFO, build_retriever  # noqa: E402
+from src.rag.answer import Answerer  # noqa: E402
+from src.rag.llm import OllamaLLM  # noqa: E402
 from src.retrieval.dense import PRESETS  # noqa: E402
 
 st.set_page_config(page_title="QFT-RAG", layout="wide")
@@ -117,6 +119,38 @@ def render_compare_card(row: core.CompareRow) -> None:
             render_passage(c.text)
 
 
+def render_answer(a, n_sources: int) -> None:
+    """The answer, a grounded / not grounded badge, and the numbered sources."""
+    if a.refused:
+        st.info("**Not found in the notes.** The model found no support for an answer in the retrieved sources.")
+    else:
+        st.markdown(core.mark_citations(a.text, n_sources))
+    if a.grounded:
+        st.success("**Grounded:** every sentence cites a source that exists." if not a.refused
+                   else "**Grounded:** the refusal is the expected answer when the sources do not cover a question.")
+    else:
+        problems = []
+        if not a.cited:
+            problems.append("no citations")
+        if a.invalid_citations:
+            problems.append("cites sources that do not exist: " + ", ".join(f"[{n}]" for n in a.invalid_citations))
+        if a.uncited_sentences:
+            problems.append(f"{len(a.uncited_sentences)} sentence(s) without a citation")
+        st.error("**Not grounded:** " + "; ".join(problems) + ".")
+        for sent in a.uncited_sentences:
+            st.caption(f"Uncited: {sent}")
+    st.caption("The check is mechanical: it confirms each citation exists, not that the source supports the "
+               "sentence. Compare with the sources below.")
+
+    st.markdown(f"**Sources** ({len(a.sources)}, {sum(s.tokens for s in a.sources)} tokens; "
+                "\u2605 = cited)")
+    for src in a.sources:
+        star = "\u2605 " if src.n in a.cited else ""
+        label = f"{star}[{src.n}] {core.heading(src.header)} \u00b7 L{src.lines[0]}\u2013{src.lines[1]} \u00b7 {src.tokens} tokens"
+        with st.expander(label):
+            render_passage(src.text)
+
+
 # ---------------------------------------------------------------- page
 
 st.title("QFT-RAG")
@@ -192,6 +226,30 @@ with tab_compare:
         for r in rows:
             render_compare_card(r)
 with tab_answer:
-    st.info("Coming soon: grounded answer with citations.")
+    models = core.ollama_models()
+    if models is None:
+        st.error("Ollama is not running. Start the Ollama app (or `ollama serve`), then reload this page.")
+    elif not models:
+        st.error(f"Ollama has no models installed. Run `ollama pull {core.DEFAULT_MODEL}`.")
+    else:
+        model = st.selectbox("Model", models, index=models.index(core.pick_model(models)),
+                             help=f"{core.DEFAULT_MODEL} fits in 8 GB of RAM; larger models answer better but slower.")
+        st.caption(f"Answers come only from the notes: chunker `{strategy}` (sidebar), hybrid search with full "
+                   f"dense vectors (fixed in the answer pipeline), up to {budget} tokens of sources.")
+        settings = (query, strategy, model, budget)
+        if st.button("Answer", type="primary", disabled=not query.strip()):
+            with st.spinner(f"Asking {model}... (about 30 s on a laptop)"):
+                try:
+                    a = Answerer(retriever, OllamaLLM(model, timeout=300), budget).ask(query)
+                except Exception as exc:  # network, timeout, model errors: show, don't crash the page
+                    st.error(f"The model call failed: {exc}")
+                else:
+                    st.session_state.answer = (settings, a)
+        if "answer" in st.session_state:
+            asked, a = st.session_state.answer
+            if asked != settings:
+                st.caption(f"Answer to an earlier question or settings: \u201c{asked[0]}\u201d "
+                           f"({asked[1]}, {asked[2]}, {asked[3]} tokens). Press Answer to update.")
+            render_answer(a, len(a.sources))
 with tab_derivation:
     st.info("Coming soon: step-by-step derivation check.")
