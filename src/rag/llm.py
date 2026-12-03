@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 OLLAMA_URL = "http://localhost:11434"
 DEFAULT_MODEL = "granite4.2:8b"
@@ -31,6 +31,9 @@ class OllamaLLM(LLM):
     num_ctx: int = 8192
     timeout: int = 600
     max_output_tokens: int | None = None
+    think: bool | None = None
+    allow_truncated: bool = False
+    last_done_reason: str | None = field(default=None, init=False)
 
     def chat(self, system: str, user: str) -> str:
         return self._chat(system, user)
@@ -46,6 +49,8 @@ class OllamaLLM(LLM):
             if self.max_output_tokens <= 0:
                 raise ValueError("The output-token limit must be positive.")
             body["options"]["num_predict"] = self.max_output_tokens
+        if self.think is not None:
+            body["think"] = self.think
         if schema is not None:
             body["format"] = schema
         req = urllib.request.Request(f"{self.url}/api/chat", json.dumps(body).encode(),
@@ -53,7 +58,10 @@ class OllamaLLM(LLM):
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:
             result = json.loads(resp.read())
         text = result["message"]["content"].strip()
-        if result.get("done_reason") == "length" or result.get("done") is False:
+        self.last_done_reason = result.get("done_reason")
+        if result.get("done") is False or (
+            self.last_done_reason == "length" and (schema is not None or not self.allow_truncated)
+        ):
             raise IncompleteResponseError(
                 "The model reached an output limit or returned an incomplete response; verdict withheld.",
                 text,

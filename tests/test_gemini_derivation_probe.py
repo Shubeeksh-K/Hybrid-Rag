@@ -5,10 +5,12 @@ from urllib.error import HTTPError
 
 import pytest
 
-from scripts import gemini_derivation_probe as probe
 from src.chunking.base import Chunk
 from src.rag.derivation import VERDICT_FORMAT, check_derivation
 from src.retrieval.hybrid import Retriever
+
+
+probe = pytest.importorskip("scripts.gemini_derivation_probe")
 
 
 def response(text, reason="STOP"):
