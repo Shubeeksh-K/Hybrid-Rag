@@ -79,19 +79,13 @@ The page opens at http://localhost:8501. The first start takes a few seconds whi
 
 ## Command-line tools
 
-Same pipeline without the UI. The `--model` flag picks the Ollama model (default `granite4.2:8b`).
+The same answering pipeline without the UI (`--model` picks the Ollama model):
 
 ```bash
 uv run python -m src.rag.answer "What does Noether's theorem say?" --model llama3.2:3b
-
-uv run python -m src.evaluation.retrieval_eval      # Recall@k / MRR per chunker and method
-uv run python -m src.evaluation.budget_eval         # hit within a token budget
-uv run python -m src.evaluation.tune                # weight tuning on dev, report on test
-uv run python -m src.evaluation.ablation            # signal ablations
-uv run python -m src.evaluation.derivation_eval --model llama3.2:3b
 ```
 
-Results and the commands that produce them are in [results.md](results.md).
+The evaluation scripts are in `src/evaluation/`. [results.md](results.md) reports the results and lists the exact command behind every number.
 
 ## Tests
 
@@ -114,9 +108,12 @@ src/
   parser/              LaTeX -> sections and blocks; math symbol normalizer
   chunking/            fixed, recursive, section (baselines); equation, hierarchical (proposed)
   retrieval/           BM25, symbol index, dense (FAISS, Matryoshka shortlist), hybrid retriever
-  evaluation/          retrieval, budget, tuning, ablation and derivation evaluation
+  evaluation/          retrieval, budget, tuning, ablation, funnel timing, answer and derivation evaluation
   rag/                 Ollama client, grounded answering, derivation checker
-data/benchmark/        questions.json (40 retrieval questions), derivations.json (25 derivations)
+data/benchmark/
+  questions.json           40 hand-labelled retrieval questions
+  student_questions.json   10 extra questions phrased the way a student would ask
+  derivations.json         25 derivations for the checker, about half with a planted error
 tests/
 ```
 
