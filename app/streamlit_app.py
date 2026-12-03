@@ -7,17 +7,26 @@ derivation checker, a running Ollama server.
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 # Streamlit puts app/ on sys.path, not the repo root; the imports below need the root.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+# Once the embedding model is downloaded, load it from the local cache only. Otherwise
+# every start asks huggingface.co for updates and waits (or hangs) on a slow network.
+# Must be set before Hugging Face libraries are imported; a fresh machine still downloads.
+_HF_HUB = Path(os.environ.get("HF_HOME", Path.home() / ".cache/huggingface")) / "hub"
+if all((_HF_HUB / f"models--nomic-ai--{m}").exists() for m in ("nomic-embed-text-v1.5", "nomic-bert-2048")):
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
 import streamlit as st  # noqa: E402
 
 from app import core  # noqa: E402
 from app.core import DENSE_MODES, MODES, STRATEGIES, STRATEGY_INFO, build_retriever  # noqa: E402
 from src.rag.answer import Answerer  # noqa: E402
+from src.rag.derivation import check_derivation  # noqa: E402
 from src.rag.llm import OllamaLLM  # noqa: E402
 from src.retrieval.dense import PRESETS  # noqa: E402
 
@@ -54,6 +63,18 @@ with st.sidebar:
     budget = st.slider("Token budget", 250, 4000, 1500, step=250,
                        help="How many tokens of retrieved text a reader (or the LLM) gets.")
     show_source = st.checkbox("Show LaTeX source", help="Show passages as raw LaTeX instead of rendered math.")
+
+    st.header("Language model")
+    models = core.ollama_models()
+    model = None
+    if models is None:
+        st.error("Ollama is not running. Start the Ollama app (or `ollama serve`), then reload the page.")
+    elif not models:
+        st.error(f"Ollama has no models installed. Run `ollama pull {core.DEFAULT_MODEL}`.")
+    else:
+        model = st.selectbox("Model", models, index=models.index(core.pick_model(models)),
+                             help=f"Used for answers and derivation checks. {core.DEFAULT_MODEL} fits in 8 GB "
+                                  "of RAM; larger models answer better but slower.")
 
 EXAMPLES = [
     "What does Noether's theorem say?",
@@ -151,6 +172,50 @@ def render_answer(a, n_sources: int) -> None:
             render_passage(src.text)
 
 
+VERDICT_ICON = {"correct": "\u2705", "incorrect": "\u274c", "unknown": "\u2754"}
+
+
+def render_derivation(steps: list[str], result, baseline: bool, model: str, example: dict | None) -> None:
+    kind = core.verdict_kind(result)
+    n_src = len(result.sources)
+    summary = core.mark_citations(result.explanation, n_src)
+    {"wrong": st.error, "correct": st.success, "unknown": st.warning}[kind](summary)
+    st.caption(f"{model}, {'no retrieval (baseline)' if baseline else f'{n_src} sources from the notes'}. "
+               "Verdicts are the model's judgement, not a proof. Citations are checked to exist, not to support "
+               "the claim; unknown means the model could not decide or its answer was rejected.")
+
+    for v in result.per_step_verdicts:
+        with st.container(border=True):
+            st.markdown(f"{VERDICT_ICON.get(v.verdict, '')} **Step {v.step_number}** \u00a0 "
+                        f"{core.step_markdown(steps[v.step_number - 1])}")
+            st.markdown(core.mark_citations(v.explanation, n_src))
+            notes = []
+            if not baseline and not v.grounded:
+                notes.append("not grounded" + (f": {len(v.uncited_sentences)} uncited sentence(s)"
+                                               if v.uncited_sentences else ""))
+            if v.invalid_citations:
+                notes.append("cited unavailable sources " + ", ".join(f"[{n}]" for n in v.invalid_citations))
+            if notes:
+                st.caption("; ".join(notes))
+            if v.raw_response:
+                with st.expander("Raw model response"):
+                    st.code(v.raw_response, language="json")
+
+    if result.sources:
+        st.markdown(f"**Sources** ({n_src})")
+        for src in result.sources:
+            with st.expander(f"[{src.n}] {core.heading(src.header)} \u00b7 L{src.lines[0]}\u2013{src.lines[1]}"):
+                render_passage(src.text)
+
+    if example:
+        with st.expander("Benchmark label for this example (draft, not yet reviewed)"):
+            if example["is_correct"]:
+                st.markdown("Expected: **correct derivation**.")
+            else:
+                st.markdown(f"Expected: **step {example['wrong_step']} is wrong** ({example['error_type']}).")
+            st.markdown(core.step_markdown(example.get("explanation", "")))
+
+
 # ---------------------------------------------------------------- page
 
 st.title("QFT-RAG")
@@ -226,14 +291,9 @@ with tab_compare:
         for r in rows:
             render_compare_card(r)
 with tab_answer:
-    models = core.ollama_models()
-    if models is None:
-        st.error("Ollama is not running. Start the Ollama app (or `ollama serve`), then reload this page.")
-    elif not models:
-        st.error(f"Ollama has no models installed. Run `ollama pull {core.DEFAULT_MODEL}`.")
+    if model is None:
+        st.warning("Answering needs a running Ollama server with a model (see the sidebar).")
     else:
-        model = st.selectbox("Model", models, index=models.index(core.pick_model(models)),
-                             help=f"{core.DEFAULT_MODEL} fits in 8 GB of RAM; larger models answer better but slower.")
         st.caption(f"Answers come only from the notes: chunker `{strategy}` (sidebar), hybrid search with full "
                    f"dense vectors (fixed in the answer pipeline), up to {budget} tokens of sources.")
         settings = (query, strategy, model, budget)
@@ -252,4 +312,59 @@ with tab_answer:
                            f"({asked[1]}, {asked[2]}, {asked[3]} tokens). Press Answer to update.")
             render_answer(a, len(a.sources))
 with tab_derivation:
-    st.info("Coming soon: step-by-step derivation check.")
+    st.caption("Enter a derivation, one step per line. Each step is checked against passages retrieved from "
+               "the notes (recursive chunks, hybrid search, as the checker requires), and the first wrong step "
+               "is reported.")
+    examples = core.load_examples()
+    by_label = {f"{e['id']}: {e['title']}": e for e in examples}
+
+    def load_example():
+        e = by_label.get(st.session_state.deriv_example)
+        # "(write your own)" clears the fields instead of keeping the last example.
+        st.session_state.deriv_steps = "\n".join(e["steps"]) if e else ""
+        st.session_state.deriv_topic = core.example_topic(e) if e else ""
+
+    st.selectbox("Start from an example", ["(write your own)"] + list(by_label), key="deriv_example",
+                 on_change=load_example, help="The team's benchmark derivations; about half contain a planted error.")
+    st.text_input("Topic", key="deriv_topic", placeholder=core.DEFAULT_TOPIC,
+                  help="Added to every retrieval query to find the right part of the notes.")
+    st.text_area("Steps (one per line, LaTeX allowed)", key="deriv_steps", height=180,
+                 placeholder="S[\\phi]=\\int d^4x\\,[-\\tfrac12\\partial_\\mu\\phi\\partial^\\mu\\phi-\\tfrac12m^2\\phi^2]\n"
+                             "\\delta S=\\int d^4x\\,(\\Box\\phi-m^2\\phi)\\delta\\phi\n(\\Box-m^2)\\phi=0")
+    steps = core.parse_steps(st.session_state.get("deriv_steps") or "")
+    topic = (st.session_state.get("deriv_topic") or "").strip() or core.DEFAULT_TOPIC
+    baseline = st.checkbox("Without retrieval (baseline)",
+                           help="Let the model judge from its own knowledge, with no sources. The evaluation "
+                                "compares both conditions.")
+
+    if steps:
+        with st.expander(f"Preview ({len(steps)} step{'s' if len(steps) != 1 else ''})"):
+            for i, step in enumerate(steps, 1):
+                st.markdown(f"**{i}.** {core.step_markdown(step)}")
+
+    if model is None:
+        st.warning("Checking needs a running Ollama server with a model (see the sidebar).")
+    elif st.button("Check derivation", type="primary", disabled=not steps):
+        st.caption(f"One model call per step; with {model} on a laptop this takes about a minute per step.")
+        bar = st.progress(0.0, text="Retrieving evidence...")
+
+        def tick(n):
+            bar.progress((n - 1) / len(steps), text=f"Checking step {n} of {len(steps)} with {model}...")
+
+        try:
+            llm = core.ProgressLLM(OllamaLLM(model, timeout=300, max_output_tokens=2048), tick)
+            result = check_derivation(steps, None if baseline else get_retriever("recursive"), llm,
+                                      topic=topic, use_retrieval=not baseline)
+        except Exception as exc:  # network, timeout, model errors: show, don't crash the page
+            bar.empty()
+            st.error(f"The check failed: {exc}")
+        else:
+            bar.empty()
+            st.session_state.derivation = (steps, topic, baseline, model, result,
+                                           by_label.get(st.session_state.deriv_example))
+
+    if "derivation" in st.session_state:
+        d_steps, d_topic, d_base, d_model, result, example = st.session_state.derivation
+        if d_steps != steps:
+            st.caption("Result for an earlier derivation. Press Check derivation to update.")
+        render_derivation(d_steps, result, d_base, d_model, example)

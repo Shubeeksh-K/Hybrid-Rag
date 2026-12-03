@@ -60,8 +60,9 @@ def test_ampersands_inside_nested_array_are_kept():
 
 def test_date_macros_and_source_quirks_are_translated():
     k = core.to_katex("equation", "\\dsl{\\hat k} + \\Case{1}{2} \\mbox{{\\em and}} \\circled{1} \\langle a\\\n")
-    assert k == "\\not{\\hat k} + \\tfrac{1}{2} \\text{{and}} \\textcircled{1} \\langle a~"
-    assert core.to_katex("equation", r"\boxed{ G = 1") == r"\boxed{ G = 1}"   # missing brace closed
+    assert k == "\\not{\\hat k} + \\tfrac{1}{2} \\text{and} \\textcircled{1} \\langle a~"
+    # a brace missing in the source: shown raw, not repaired
+    assert core.to_katex("equation", r"\boxed{ G = 1") is None
     assert core.to_katex("equation", r"a } b") is None
 
 
@@ -168,3 +169,73 @@ def test_broken_inline_math_is_shown_as_text_not_sent_to_katex():
     assert core.fix_inline_math(r"\phi^2$ is the mass term, $m$ the mass") == r"\phi^2\$ is the mass term, $m$ the mass"
     assert core.fix_inline_math(r"a $\frac{1}{2$ b") == r"a \$\frac{1}{2\$ b"
     assert core.fix_inline_math(r"fine $\cal{L}$ text") == r"fine $\mathcal{L}$ text"
+
+
+# ---------------------------------------------------------------- derivation checker
+
+def test_parse_steps_one_per_line_without_numbering():
+    assert core.parse_steps("1. S = \\int L\n\n2) \\delta S = 0\n   E-L equation  \n") == [
+        "S = \\int L", "\\delta S = 0", "E-L equation"]
+
+
+def test_examples_load_and_use_the_evaluation_topic_format():
+    examples = core.load_examples()
+    assert len(examples) >= 1 and all(e["steps"] for e in examples)
+    assert core.example_topic({"title": "Klein-Gordon", "topic_section": "6"}) == "Klein-Gordon (section 6)"
+
+
+def test_progress_llm_reports_each_call_and_passes_replies_through():
+    from src.rag.llm import FakeLLM
+    seen = []
+    llm = core.ProgressLLM(FakeLLM(["a", "b"]), seen.append)
+    assert llm.chat_json("s", "u", {}) == "a" and llm.chat("s", "u") == "b"
+    assert seen == [1, 2]
+
+
+def test_checker_through_progress_llm_with_fake_model():
+    from src.rag.derivation import check_derivation
+    from src.rag.llm import FakeLLM
+    r = Retriever("recursive", chunks=[chunk(1, "The Klein-Gordon equation follows from the action."),
+                                       chunk(2, "Integration by parts drops the boundary term.")])
+    replies = ['{"verdict": "correct", "explanation": "Supported [1]."}',
+               '{"verdict": "incorrect", "explanation": "The sign is wrong [1]."}']
+    seen = []
+    result = check_derivation(["Klein-Gordon action", "Integration by parts flips no sign"], r,
+                              core.ProgressLLM(FakeLLM(replies), seen.append), topic="Klein-Gordon")
+    assert seen == [1, 2]
+    assert core.verdict_kind(result) == "wrong" and result.first_wrong_step == 2
+
+
+def test_verdict_kind_distinguishes_correct_and_inconclusive():
+    from types import SimpleNamespace as NS
+    ok = NS(first_wrong_step=None, per_step_verdicts=[NS(verdict="correct"), NS(verdict="correct")])
+    unsure = NS(first_wrong_step=None, per_step_verdicts=[NS(verdict="correct"), NS(verdict="unknown")])
+    assert core.verdict_kind(ok) == "correct" and core.verdict_kind(unsure) == "unknown"
+
+
+def test_step_markdown_wraps_latex_runs_and_keeps_prose():
+    assert core.step_markdown(r"Integrating by parts gives \delta S=\int_M d^4x\,(\Box\phi) \delta\phi.") == (
+        r"Integrating by parts gives $\delta S=\int_M d^4x\,(\Box\phi) \delta\phi.$")
+    assert core.step_markdown(r"Stationarity implies (\Box-m^2)\phi=0.") == r"Stationarity implies $(\Box-m^2)\phi=0.$"
+    assert core.step_markdown(r"already $\slashed p$ delimited") == r"already $\not p$ delimited"
+
+
+def test_step_markdown_keeps_hyphenated_words_as_prose():
+    assert core.step_markdown(r"in four-dimensional \Phi^4 theory, large-momentum counting gives D=4L-2I.") == (
+        r"in four-dimensional $\Phi^4$ theory, large-momentum counting gives $D=4L-2I.$")
+
+
+def test_old_font_switches_in_prose_are_removed():
+    assert core.segments(r"Introduce a new, arbitrary {\em background field}, $\chi(x)$.")[0].content == (
+        r"Introduce a new, arbitrary background field, $\chi(x)$.")
+
+
+def test_font_groups_containing_math_or_cut_by_a_boundary_are_unwrapped():
+    def prose(t):
+        return core.segments(t)[0].content
+    assert prose(r"the {\em little group of $\hat{k}$} acts") == r"the little group of $\hat{k}$ acts"
+    assert prose(r"\underline{$m > 0$}: and {\bf Action of $\mathcal{P}$}") == r"$m > 0$: and Action of $\mathcal{P}$"
+    assert prose(r"\emph{nested {braces} kept} and {\em cut at the chunk end") == (
+        "nested {braces} kept and cut at the chunk end")
+    # inside math, \text survives but the font switch inside it goes
+    assert core.to_katex("equation", r"a \text{{\em and}} b") == r"a \text{and} b"

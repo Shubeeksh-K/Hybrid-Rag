@@ -12,12 +12,14 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
-from src.rag.llm import OLLAMA_URL
+from src.rag.llm import LLM, OLLAMA_URL
 from src.retrieval.dense import DenseIndex, Embedder
 from src.retrieval.hybrid import Hit, Retriever
 
 ROOT = Path(__file__).resolve().parents[1]
+DERIVATIONS = ROOT / "data/benchmark/derivations.json"
 
 # Order shown in the UI: recursive first (default for answering), proposed methods last.
 STRATEGIES = ["recursive", "fixed", "section", "equation", "hierarchical"]
@@ -45,13 +47,12 @@ def build_retriever(strategy: str, embedder: Embedder | None) -> Retriever:
 
 # ---------------------------------------------------------------- search
 
-def search(r: Retriever, query: str, k: int = 5, mode: str = "hybrid",
-           dense_mode: str = "full", weights: tuple[float, float, float] = (1.0, 1.0, 1.0)) -> list[Hit]:
+def search(r: Retriever, query: str, k: int = 5, mode: str = "hybrid", dense_mode: str = "full") -> list[Hit]:
     if not query.strip():
         return []
     if mode == "dense" and r.dense is None:
         raise ValueError("Dense search needs the embedding model.")
-    return r.retrieve(query, k=k, mode=mode, dense_mode=dense_mode, weights=weights, with_parent=True)
+    return r.retrieve(query, k=k, mode=mode, dense_mode=dense_mode, with_parent=True)
 
 
 @dataclass
@@ -102,6 +103,9 @@ def shared_lines(a: Hit, b: Hit) -> bool:
 
 
 # ---------------------------------------------------------------- LaTeX display
+# Streamlit draws math with KaTeX, which knows only part of LaTeX. These helpers
+# turn a chunk's raw LaTeX into prose (markdown with inline $...$) and display
+# math KaTeX can draw; anything else is shown raw rather than as a KaTeX error.
 
 @dataclass
 class Segment:
@@ -119,87 +123,108 @@ _DISPLAY = re.compile(
 # Things KaTeX cannot draw at all (Date's Feynman diagrams are TikZ).
 _UNRENDERABLE = re.compile(
     r"\\begin\{(tikzpicture|feynman|picture|figure|table|tabular)\}|\\(diagram|vertex|draw)\b")
-# Date's own macros (Final.tex preamble) mapped to KaTeX equivalents.
+# Macros from Date's preamble (and \slashed from the team's steps) mapped to KaTeX equivalents.
 _MACROS = [
     (re.compile(r"\\[Cc]ase\{"), r"\\tfrac{"),
-    (re.compile(r"\\dsl\b"), r"\\not"),               # Dirac slash: \dsl{k} -> \not{k}
-    (re.compile(r"\\circled\b"), r"\\textcircled"),   # TikZ macro in Date's preamble
-    (re.compile(r"\\(em|it|bf|rm)\b\s*"), ""),          # old font switches inside \mbox{...}
+    (re.compile(r"\\(dsl|slashed)\b"), r"\\not"),     # Dirac slash
+    (re.compile(r"\\circled\b"), r"\\textcircled"),
+    (re.compile(r"\\cross\b"), r"\\bar"),             # Date's slashed letter (like hbar); bar is close
     (re.compile(r"\\lP\b"), r"\\ell_{\\mathrm P}"),
     (re.compile(r"\\cal\b"), r"\\mathcal"),
     (re.compile(r"\\mbox\b"), r"\\text"),
     (re.compile(r"\\cite\{[^{}]*\}"), "[ref]"),
-    (re.compile(r"\\cross\b"), r"\\bar"),             # Date's slashed letter (like hbar); bar is close
     (re.compile(r"\\hfill\b"), ""),
     (re.compile(r"(?<!\\)\\\n"), "~\n"),               # backslash-newline is a control space in TeX
 ]
 _DROP = re.compile(r"\\label\{[^{}]*\}|\\nonumber\b|\\notag\b")
+# Old-style font switches, {\em words}: unwrapped in prose and math alike.
+_FONT_SWITCH = re.compile(r"\{\\(?:em|it|bf|sl|rm|sc)\b\s*")
+# Text-formatting commands, unwrapped in prose only (\text is needed inside math).
+_TEXT_COMMAND = re.compile(r"\\(?:emph|textit|textbf|text|underline)\{")
 # Half an equation, left over where fixed/recursive chunking cut one.
 _ENVS = r"(?:equation|eqnarray|align|gather|multline|array)\*?"
 _CUT_END = re.compile(r"\\end\{" + _ENVS + r"\}|(?<!\\)\\\]")
 _CUT_BEGIN = re.compile(r"\\begin\{" + _ENVS + r"\}|(?<!\\)\\\[")
+_DOLLAR = r"(?<!\\)\$"
 
 
-def _drop_second_ampersand(row: str) -> str:
+def _tokens(s: str):
+    """Yield (index, token, depth): an escaped pair like \\{ or \\\\ is one token;
+    depth is the brace depth before the token. Shared by the brace-aware helpers."""
+    depth, i = 0, 0
+    while i < len(s):
+        tok = s[i:i + 2] if s[i] == "\\" else s[i]
+        yield i, tok, depth
+        depth += {"{": 1, "}": -1}.get(tok, 0)
+        i += len(tok)
+
+
+def _balanced(s: str) -> bool:
+    """Every { has its } (escaped braces ignored)."""
+    depth = 0
+    for _, tok, _ in _tokens(s):
+        depth += {"{": 1, "}": -1}.get(tok, 0)
+        if depth < 0:
+            return False
+    return depth == 0
+
+
+def _unwrap(text: str, opener: re.Pattern) -> str:
+    """Replace each `opener ... }` group by its content, matching nested braces.
+
+    If a chunk boundary cut the group, the opener is dropped and the rest kept.
+    """
+    out, pos = [], 0
+    for m in opener.finditer(text):
+        if m.start() < pos:
+            continue  # inside a group already handled
+        end = next((m.end() + i for i, tok, d in _tokens(text[m.end():]) if tok == "}" and d == 0), None)
+        inner = text[m.end():end] if end is not None else text[m.end():]
+        out.append(text[pos:m.start()] + _unwrap(inner, opener))
+        pos = end + 1 if end is not None else len(text)
+    return "".join(out) + text[pos:]
+
+
+def _eqnarray_to_aligned(body: str) -> str:
     """eqnarray rows are `lhs & op & rhs`; aligned wants `lhs &op rhs`.
 
-    Only ampersands at the row's top level count, not those inside braces or a
-    nested environment such as an array.
+    Rows split at top-level \\\\ only, and only a row's top-level ampersands
+    count (not those inside braces or a nested environment such as an array).
     """
-    out, depth, env, seen, i = [], 0, 0, 0, 0
-    while i < len(row):
-        if row.startswith("\\begin{", i):
+    rows, row, env, amps = [], [], 0, 0
+    for i, tok, depth in _tokens(body):
+        if body.startswith("\\begin{", i):
             env += 1
-        elif row.startswith("\\end{", i):
+        elif body.startswith("\\end{", i):
             env -= 1
-        ch = row[i]
-        if ch == "\\" and i + 1 < len(row):  # escaped character such as \& or \{
-            out.append(row[i:i + 2])
-            i += 2
+        if tok == "\\\\" and depth == 0 and env == 0:
+            rows.append("".join(row))
+            row, amps = [], 0
             continue
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-        elif ch == "&" and depth == 0 and env == 0:
-            seen += 1
-            if seen == 2:
-                i += 1
+        if tok == "&" and depth == 0 and env == 0:
+            amps += 1
+            if amps == 2:
                 continue
-        out.append(ch)
-        i += 1
-    return "".join(out)
+        row.append(tok)
+    rows.append("".join(row))
+    return "\\begin{aligned}" + "\\\\".join(rows) + "\\end{aligned}"
 
 
-def _split_rows(body: str) -> list[str]:
-    """Split on row breaks (\\\\) at brace depth 0 only."""
-    rows, depth, start, i = [], 0, 0, 0
-    while i < len(body):
-        if body.startswith("\\\\", i) and depth == 0:
-            rows.append(body[start:i])
-            i += 2
-            start = i
-            continue
-        if body[i] == "\\":  # skip escaped character (\{ \} \&)
-            i += 2
-            continue
-        depth += {"{": 1, "}": -1}.get(body[i], 0)
-        i += 1
-    rows.append(body[start:])
-    return rows
+def _katex_macros(body: str) -> str:
+    body = _unwrap(_DROP.sub("", body), _FONT_SWITCH)
+    for pat, rep in _MACROS:
+        body = pat.sub(rep, body)
+    return body
 
 
 def to_katex(env: str, body: str) -> str | None:
     """Convert one display-math block to something st.latex can draw, or None."""
     if _UNRENDERABLE.search(body):
         return None
-    body = _DROP.sub("", body)
-    for pat, rep in _MACROS:
-        body = pat.sub(rep, body)
+    body = _katex_macros(body)
     base = env.rstrip("*")
     if base == "eqnarray":
-        rows = _split_rows(body)
-        body = "\\begin{aligned}" + "\\\\".join(_drop_second_ampersand(r) for r in rows) + "\\end{aligned}"
+        body = _eqnarray_to_aligned(body)
     elif base in ("align", "multline"):
         body = "\\begin{aligned}" + body + "\\end{aligned}"
     elif base == "gather":
@@ -207,37 +232,14 @@ def to_katex(env: str, body: str) -> str | None:
     elif base == "array":
         body = "\\begin{array}" + body + "\\end{array}"
     body = body.strip()
-    depth = _brace_depth(body)
-    if depth < 0:
-        return None
-    return (body + "}" * depth) or None  # a few source equations lose a closing brace
-
-
-def _brace_depth(s: str) -> int:
-    """Unclosed { minus }, ignoring escaped braces. Negative if a } has no partner."""
-    depth, i = 0, 0
-    while i < len(s):
-        if s[i] == "\\":
-            i += 2
-            continue
-        if s[i] == "{":
-            depth += 1
-        elif s[i] == "}":
-            depth -= 1
-            if depth < 0:
-                return -1
-        i += 1
-    return depth
-
-
-_DOLLAR = r"(?<!\\)\$"
+    return body if body and _balanced(body) else None  # a few source equations lose a brace
 
 
 def _escape_stray_dollar(text: str) -> str:
     """A chunk boundary can cut an inline formula, leaving one unpaired $: escape it.
 
-    If the text before the first $ looks like math, the chunk starts inside a
-    formula and that $ is the stray one; otherwise the chunk ends inside one.
+    Heuristic: if the text before the first $ looks like math, the chunk starts
+    inside a formula and that $ is the stray one; otherwise the chunk ends inside one.
     """
     marks = [m.start() for m in re.finditer(_DOLLAR, text)]
     if len(marks) % 2 == 0:
@@ -247,26 +249,21 @@ def _escape_stray_dollar(text: str) -> str:
 
 
 def fix_inline_math(text: str) -> str:
-    """Apply Date's macro translations inside $...$ so KaTeX can draw inline math."""
+    """Make each $...$ drawable: Date's macros translated, unbalanced ones shown as text."""
     def fix(m: re.Match) -> str:
-        body = m.group(1)
-        for pat, rep in _MACROS:
-            body = pat.sub(rep, body)
-        if _brace_depth(body) != 0:  # unbalanced in the source: KaTeX would show an error
-            return "\\$" + m.group(1) + "\\$"
-        return "$" + body + "$"
+        body = _katex_macros(m.group(1))
+        return "$" + body + "$" if _balanced(body) else "\\$" + m.group(1) + "\\$"
     return re.sub(_DOLLAR + r"(.+?)" + _DOLLAR, fix, _escape_stray_dollar(text), flags=re.DOTALL)
 
 
 def _prose(text: str) -> str:
     """Prose with inline $...$ for st.markdown: drop LaTeX-only markup, keep the math."""
-    text = _DROP.sub("", text)
-    text = re.sub(r"\\(emph|textit|textbf|text)\{([^{}]*)\}", r"\2", text)
+    text = _unwrap(_unwrap(_DROP.sub("", text), _FONT_SWITCH), _TEXT_COMMAND)
     text = re.sub(r"\\(cite|ref|eqref)\{[^{}]*\}", "[ref]", text)
     text = re.sub(r"(?<!\\)~", " ", text)
     text = text.replace("``", "\u201c").replace("''", "\u201d")
     # Markdown would turn these into lists, quotes or headings at line starts;
-    # escape them outside inline math only (inside, "\\-" would break the formula).
+    # escape them outside inline math only (inside, "\-" would break the formula).
     parts = re.split("(" + _DOLLAR + ".+?" + _DOLLAR + ")", _escape_stray_dollar(text), flags=re.DOTALL)
     for i in range(0, len(parts), 2):
         parts[i] = re.sub(r"^(\s*)([#>*+-])", r"\1\\\2", parts[i], flags=re.MULTILINE)
@@ -330,9 +327,8 @@ def ollama_models(url: str = OLLAMA_URL, timeout: float = 2.0) -> list[str] | No
 
 def pick_model(models: list[str]) -> str:
     """Prefer the 8 GB-friendly default, else the first installed model."""
-    for name in (DEFAULT_MODEL, "llama3.2:latest"):
-        if name in models:
-            return name
+    if DEFAULT_MODEL in models:
+        return DEFAULT_MODEL
     return models[0] if models else DEFAULT_MODEL
 
 
@@ -348,3 +344,85 @@ def mark_citations(text: str, n_sources: int) -> str:
             return "**" + m.group(0) + "**"
         return " ".join(f"**[{n}]**" if 1 <= n <= n_sources else f"~~[{n}]~~" for n in nums)
     return re.sub(r"(?:\[\d+\])+", rep, fix_inline_math(text))
+
+
+# ---------------------------------------------------------------- derivation checker
+
+DEFAULT_TOPIC = "Quantum field theory"
+
+
+def parse_steps(text: str) -> list[str]:
+    """One step per non-empty line; a leading "1." or "2)" numbering is dropped."""
+    steps = []
+    for line in text.splitlines():
+        line = re.sub(r"^\s*\d+\s*[.)]\s*", "", line).strip()
+        if line:
+            steps.append(line)
+    return steps
+
+
+def load_examples(path: Path = DERIVATIONS) -> list[dict]:
+    """The team's benchmark derivations (written in their own words, safe to show)."""
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def example_topic(example: dict) -> str:
+    """The topic string the derivation evaluation passes for an example."""
+    return f"{example['title']} (section {example['topic_section']})"
+
+
+class ProgressLLM(LLM):
+    """Wraps an LLM and reports each call, so the page can show "step i of n"."""
+
+    def __init__(self, inner: LLM, on_call: Callable[[int], None]):
+        self.inner, self.on_call, self.calls = inner, on_call, 0
+
+    def _tick(self) -> None:
+        self.calls += 1
+        self.on_call(self.calls)
+
+    def chat(self, system: str, user: str) -> str:
+        self._tick()
+        return self.inner.chat(system, user)
+
+    def chat_json(self, system: str, user: str, schema: dict) -> str:
+        self._tick()
+        return self.inner.chat_json(system, user, schema)
+
+
+def verdict_kind(result) -> str:
+    """"wrong" (an incorrect step found), "correct" (all steps judged correct) or "unknown"."""
+    if result.first_wrong_step is not None:
+        return "wrong"
+    if all(v.verdict == "correct" for v in result.per_step_verdicts):
+        return "correct"
+    return "unknown"
+
+
+# Plain words, including hyphenated ones like "four-dimensional" (else they would be set as math).
+_PROSE_WORD = re.compile(r"^\(?[A-Za-z]{2,}(?:-[A-Za-z]{2,})*[.,;:)]?$|^(a|A)$")
+
+
+def step_markdown(step: str) -> str:
+    """Render a derivation step (prose mixed with undelimited LaTeX) as markdown.
+
+    Steps are written like "Integrating by parts gives \\delta S=\\int ...":
+    runs of plain words stay prose, everything else becomes inline math. A step
+    that already uses $...$ is left as it is.
+    """
+    if "$" in step:
+        return fix_inline_math(step)
+    out, math = [], []
+    for tok in step.split():
+        if _PROSE_WORD.match(tok):
+            if math:
+                out.append("$" + " ".join(math) + "$")
+                math = []
+            out.append(tok)
+        else:
+            math.append(tok)
+    if math:
+        out.append("$" + " ".join(math) + "$")
+    return fix_inline_math(" ".join(out))
