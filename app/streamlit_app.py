@@ -161,7 +161,8 @@ def render_answer(a, n_sources: int) -> None:
         for sent in a.uncited_sentences:
             st.caption(f"Uncited: {sent}")
     st.caption("The check is mechanical: it confirms each citation exists, not that the source supports the "
-               "sentence. Compare with the sources below.")
+               "sentence. Compare with the sources below. The demo also reads [1, 2] as [1][2]; the evaluation "
+               "in results.md accepts only [1][2].")
 
     st.markdown(f"**Sources** ({len(a.sources)}, {sum(s.tokens for s in a.sources)} tokens; "
                 "\u2605 = cited)")
@@ -300,7 +301,8 @@ with tab_answer:
         if st.button("Answer", type="primary", disabled=not query.strip()):
             with st.spinner(f"Asking {model}... (about 30 s on a laptop)"):
                 try:
-                    a = Answerer(retriever, OllamaLLM(model, timeout=300), budget).ask(query)
+                    a = core.accept_citation_lists(
+                        Answerer(retriever, OllamaLLM(model, timeout=300), budget).ask(query))
                 except Exception as exc:  # network, timeout, model errors: show, don't crash the page
                     st.error(f"The model call failed: {exc}")
                 else:

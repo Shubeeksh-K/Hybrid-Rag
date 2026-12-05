@@ -2,8 +2,7 @@
 
 CS410 project. We compare **how to chunk** LaTeX-heavy physics lecture notes and **which search signals to combine** (BM25 keywords, dense embeddings, normalized math symbols), measured on a hand-labelled benchmark. On top of the retrieval sit grounded answers with citations, a derivation checker, and a Streamlit demo that shows all of it.
 
-<!-- Screenshot of the demo: save it as docs/demo.png, then uncomment the next line. -->
-<!-- ![QFT-RAG demo](docs/demo.png) -->
+![QFT-RAG demo](docs/demo.png)
 
 ## What the demo does
 

@@ -10,10 +10,11 @@ import json
 import re
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
+from src.rag.answer import Answer, verify
 from src.rag.llm import LLM, OLLAMA_URL
 from src.retrieval.dense import DenseIndex, Embedder
 from src.retrieval.hybrid import Hit, Retriever
@@ -249,9 +250,13 @@ def _escape_stray_dollar(text: str) -> str:
 
 
 def fix_inline_math(text: str) -> str:
-    """Make each $...$ drawable: Date's macros translated, unbalanced ones shown as text."""
+    """Make each $...$ drawable: Date's macros translated, unbalanced ones shown as text.
+
+    Newlines inside a formula become spaces: they mean nothing in TeX, but markdown
+    reads a continuation line such as "- m^2" as a list item and tears the formula apart.
+    """
     def fix(m: re.Match) -> str:
-        body = _katex_macros(m.group(1))
+        body = re.sub(r"\s*\n\s*", " ", _katex_macros(m.group(1)))
         return "$" + body + "$" if _balanced(body) else "\\$" + m.group(1) + "\\$"
     return re.sub(_DOLLAR + r"(.+?)" + _DOLLAR, fix, _escape_stray_dollar(text), flags=re.DOTALL)
 
@@ -344,6 +349,29 @@ def mark_citations(text: str, n_sources: int) -> str:
             return "**" + m.group(0) + "**"
         return " ".join(f"**[{n}]**" if 1 <= n <= n_sources else f"~~[{n}]~~" for n in nums)
     return re.sub(r"(?:\[\d+\])+", rep, fix_inline_math(text))
+
+
+_CITATION_LIST = re.compile(r"\[(\d+(?:\s*,\s*\d+)+)\]")
+
+
+def split_citation_lists(text: str) -> str:
+    """Rewrite "[1, 6]" as "[1][6]", the citation format the answer prompt asks for."""
+    return _CITATION_LIST.sub(lambda m: "".join(f"[{n}]" for n in re.findall(r"\d+", m.group(1))), text)
+
+
+def accept_citation_lists(a: Answer) -> Answer:
+    """Re-check an answer with "[1, 6]" read as "[1][6]".
+
+    Small models often write citations as a list instead of the format the prompt asks
+    for, and the mechanical check in src/rag/answer.py then finds no citation at all.
+    The demo is lenient about this; the evaluation in results.md keeps the strict check.
+    """
+    text = split_citation_lists(a.text)
+    if text == a.text:
+        return a
+    cited, invalid, uncited, refused = verify(text, len(a.sources))
+    return replace(a, text=text, cited=cited, invalid_citations=invalid, uncited_sentences=uncited,
+                   refused=refused)
 
 
 # ---------------------------------------------------------------- derivation checker
