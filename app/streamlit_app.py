@@ -76,12 +76,13 @@ with st.sidebar:
                              help=f"Used for answers and derivation checks. {core.DEFAULT_MODEL} fits in 8 GB "
                                   "of RAM; larger models answer better but slower.")
 
-EXAMPLES = [
-    "What does Noether's theorem say?",
-    "How is the Feynman propagator defined?",
-    r"(\Box - m^2)\phi = 0",
-    "Ward identity in QED",
-]
+# Short button labels (they must fit four in a row on a laptop) and the query each one runs.
+EXAMPLES = {
+    "Noether": "What does Noether's theorem say?",
+    "Propagator": "Feynman prescription for the Green's function",
+    "Klein-Gordon": r"(\Box - m^2)\phi = 0",
+    "Ward identity": "Ward identity in QED",
+}
 
 
 # ---------------------------------------------------------------- display helpers
@@ -101,7 +102,7 @@ def render_passage(text: str) -> None:
 
 
 def chunk_facts(c) -> str:
-    facts = [f"`{c.chunk_id}`", c.chunk_type, f"Final.tex L{c.line_start}\u2013{c.line_end}", f"{c.n_tokens} tokens"]
+    facts = [f"Final.tex L{c.line_start}\u2013{c.line_end}", f"{c.n_tokens} tokens"]
     if c.cut_equation_ids:
         facts.append(f"cuts {len(c.cut_equation_ids)} equation(s)")
     return " \u00b7 ".join(facts)
@@ -122,21 +123,6 @@ def render_hit(row: core.BudgetRow, expanded: bool) -> None:
             st.caption(f"Parent ({h.parent.chunk_type}): {core.heading(h.parent.header_path)}, "
                        f"L{h.parent.line_start}\u2013{h.parent.line_end}, {h.parent.n_tokens} tokens")
         with st.expander("Passage", expanded=expanded):
-            render_passage(c.text)
-
-
-def render_compare_card(row: core.CompareRow) -> None:
-    h = row.hit
-    with st.container(border=True):
-        st.markdown(f"**{row.strategy}** \u00a0 <small>{STRATEGY_INFO[row.strategy]}</small>",
-                    unsafe_allow_html=True)
-        if h is None:
-            st.caption("No result.")
-            return
-        c = h.chunk
-        st.markdown(core.heading(c.header_path))
-        st.caption(chunk_facts(c) + f" \u00b7 score {h.score:.3f}")
-        with st.expander("Passage"):
             render_passage(c.text)
 
 
@@ -179,7 +165,7 @@ VERDICT_ICON = {"correct": "\u2705", "incorrect": "\u274c", "unknown": "\u2754"}
 def render_derivation(steps: list[str], result, baseline: bool, model: str, example: dict | None) -> None:
     kind = core.verdict_kind(result)
     n_src = len(result.sources)
-    summary = core.mark_citations(result.explanation, n_src)
+    summary = core.mark_citations(core.repair_json_escapes(result.explanation), n_src)
     {"wrong": st.error, "correct": st.success, "unknown": st.warning}[kind](summary)
     st.caption(f"{model}, {'no retrieval (baseline)' if baseline else f'{n_src} sources from the notes'}. "
                "Verdicts are the model's judgement, not a proof. Citations are checked to exist, not to support "
@@ -189,7 +175,7 @@ def render_derivation(steps: list[str], result, baseline: bool, model: str, exam
         with st.container(border=True):
             st.markdown(f"{VERDICT_ICON.get(v.verdict, '')} **Step {v.step_number}** \u00a0 "
                         f"{core.step_markdown(steps[v.step_number - 1])}")
-            st.markdown(core.mark_citations(v.explanation, n_src))
+            st.markdown(core.mark_citations(core.repair_json_escapes(v.explanation), n_src))
             notes = []
             if not baseline and not v.grounded:
                 notes.append("not grounded" + (f": {len(v.uncited_sentences)} uncited sentence(s)"
@@ -231,11 +217,11 @@ except FileNotFoundError as exc:
 st.caption(f"Index `{strategy}`: {len(retriever.chunks):,} chunks.")
 
 if "query" not in st.session_state:
-    st.session_state.query = EXAMPLES[0]
+    st.session_state.query = next(iter(EXAMPLES.values()))
 st.text_input("Question or LaTeX", key="query",
               help="Plain English, LaTeX, or both. Math in the query switches on the symbol signal.")
-for col, ex in zip(st.columns(len(EXAMPLES)), EXAMPLES):
-    col.button(ex, width="stretch", on_click=lambda ex=ex: st.session_state.update(query=ex))
+for col, (label, ex) in zip(st.columns(len(EXAMPLES)), EXAMPLES.items()):
+    col.button(label, width="stretch", help=ex, on_click=lambda ex=ex: st.session_state.update(query=ex))
 query = st.session_state.query
 
 tab_search, tab_compare, tab_answer, tab_derivation = st.tabs(
@@ -243,7 +229,8 @@ tab_search, tab_compare, tab_answer, tab_derivation = st.tabs(
 
 with tab_search:
     try:
-        hits = core.search(retriever, query, k=k, mode=mode, dense_mode=dense_mode)
+        with st.spinner("Searching the notes..."):
+            hits = core.search(retriever, query, k=k, mode=mode, dense_mode=dense_mode)
     except ValueError as exc:
         st.error(str(exc))
         hits = []
@@ -270,27 +257,24 @@ with tab_compare:
     else:
         with st.spinner("Searching all five indexes..."):
             rows = core.compare({s: get_retriever(s) for s in STRATEGIES}, query, mode=mode, dense_mode=dense_mode)
-        found = [r for r in rows if r.hit]
         table = []
         for r in rows:
             c = r.hit.chunk if r.hit else None
-            agrees = [o.strategy for o in found if r.hit and o is not r and core.shared_lines(r.hit, o.hit)]
             table.append({
                 "chunker": r.strategy,
-                "chunks in index": r.n_chunks,
                 "top hit": core.heading(c.header_path).split(" > ")[-1] if c else "\u2013",
                 "lines": f"{c.line_start}\u2013{c.line_end}" if c else "\u2013",
                 "tokens": c.n_tokens if c else None,
                 f"fits {budget}-token budget": (c.n_tokens <= budget) if c else None,
                 "cut equations": len(c.cut_equation_ids) if c else None,
-                "same lines as": ", ".join(agrees) or "\u2013",
             })
         st.dataframe(table, hide_index=True, width="stretch")
         st.caption("Bigger chunks contain the answer more often but cost more reading, which is why the project "
-                   "also scores hits within a token budget. The hierarchical index mixes section, derivation and "
-                   "leaf chunks, so its top hit can be a whole section.")
+                   "also scores hits within a token budget.")
         for r in rows:
-            render_compare_card(r)
+            if r.hit:
+                with st.expander(f"{r.strategy}: {core.heading(r.hit.chunk.header_path)}"):
+                    render_passage(r.hit.chunk.text)
 with tab_answer:
     if model is None:
         st.warning("Answering needs a running Ollama server with a model (see the sidebar).")
