@@ -115,13 +115,6 @@ def test_compare_with_empty_query_gives_rows_without_hits():
     assert rows[0].hit is None
 
 
-def test_shared_lines_detects_overlapping_source_spans():
-    def hit(start, end):
-        c = chunk(start, "x")
-        c.line_start, c.line_end = start, end
-        return core.Hit(1, 1.0, c)
-    assert core.shared_lines(hit(10, 20), hit(20, 30))
-    assert not core.shared_lines(hit(10, 19), hit(20, 30))
 
 
 # ---------------------------------------------------------------- answering
@@ -161,6 +154,21 @@ def test_line_start_minus_is_escaped_in_prose_but_not_in_math():
     # the newline inside the formula becomes a space, so markdown cannot start a list there
     seg = core.segments("Then\n- a list item, and $x =\n-y$ holds.")[0]
     assert seg.content == "Then\n\\- a list item, and $x = -y$ holds."
+
+
+def test_trailing_control_space_in_inline_math_is_dropped():
+    # Date writes "\omega_k \ $"; markdown trims the space and KaTeX fails on the lone backslash
+    assert core.fix_inline_math(r"so $ k^0 = \omega \ $ and") == r"so $k^0 = \omega$ and"
+    assert core.fix_inline_math(r"rows $a \\ b$ end") == r"rows $a \\ b$ end"  # a line break stays
+
+
+def test_json_escapes_that_ate_latex_backslashes_are_repaired():
+    import json
+    raw = '{"explanation": "The limit \\frac{\\theta}{m} \\to 0 uses \\beta and \\nabla_\\nu."}'
+    eaten = json.loads(raw)["explanation"]  # what the checker gets from the model
+    assert "rac" in eaten and "\\frac" not in eaten
+    assert core.repair_json_escapes(eaten) == r"The limit \frac{\theta}{m} \to 0 uses \beta and \nabla_\nu."
+    assert core.repair_json_escapes("First line.\nSecond line.") == "First line.\nSecond line."
 
 
 def test_citation_lists_are_split_into_single_citations():

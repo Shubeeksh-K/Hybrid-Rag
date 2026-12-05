@@ -98,11 +98,6 @@ def compare(retrievers: dict[str, Retriever], query: str, mode: str = "hybrid",
     return rows
 
 
-def shared_lines(a: Hit, b: Hit) -> bool:
-    """Do two hits cover overlapping lines of Final.tex?"""
-    return a.chunk.line_start <= b.chunk.line_end and b.chunk.line_start <= a.chunk.line_end
-
-
 # ---------------------------------------------------------------- LaTeX display
 # Streamlit draws math with KaTeX, which knows only part of LaTeX. These helpers
 # turn a chunk's raw LaTeX into prose (markdown with inline $...$) and display
@@ -254,9 +249,12 @@ def fix_inline_math(text: str) -> str:
 
     Newlines inside a formula become spaces: they mean nothing in TeX, but markdown
     reads a continuation line such as "- m^2" as a list item and tears the formula apart.
+    A trailing control space ("\\ " before the closing $) is dropped: the markdown math
+    parser trims the space and KaTeX then fails on the lone backslash.
     """
     def fix(m: re.Match) -> str:
-        body = re.sub(r"\s*\n\s*", " ", _katex_macros(m.group(1)))
+        body = re.sub(r"\s*\n\s*", " ", _katex_macros(m.group(1))).strip()
+        body = re.sub(r"(?<!\\)\\$", "", body).rstrip()
         return "$" + body + "$" if _balanced(body) else "\\$" + m.group(1) + "\\$"
     return re.sub(_DOLLAR + r"(.+?)" + _DOLLAR, fix, _escape_stray_dollar(text), flags=re.DOTALL)
 
@@ -399,6 +397,20 @@ def load_examples(path: Path = DERIVATIONS) -> list[dict]:
 def example_topic(example: dict) -> str:
     """The topic string the derivation evaluation passes for an example."""
     return f"{example['title']} (section {example['topic_section']})"
+
+
+# The checker's model answers in JSON and often writes LaTeX with single backslashes,
+# so json.loads turns \frac, \theta, \beta, \rho into control characters ("rac", " heta").
+_JSON_ESCAPES = {"\f": "\\f", "\t": "\\t", "\b": "\\b", "\r": "\\r"}
+# \n is also a real line break; restore it only before the TeX commands it most likely was.
+_LOST_N = re.compile(r"\n(?=(?:abla|eq|ot|u|i|e|orm|ewline|onumber)(?![A-Za-z]))")
+
+
+def repair_json_escapes(text: str) -> str:
+    """Undo JSON escapes that ate the backslash of a LaTeX command in a model explanation."""
+    for ch, rep in _JSON_ESCAPES.items():
+        text = text.replace(ch, rep)
+    return _LOST_N.sub(r"\\n", text)
 
 
 class ProgressLLM(LLM):
