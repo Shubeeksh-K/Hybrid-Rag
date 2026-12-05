@@ -158,8 +158,29 @@ def test_inline_math_gets_macro_fixes_in_answers_and_passages():
 
 
 def test_line_start_minus_is_escaped_in_prose_but_not_in_math():
+    # the newline inside the formula becomes a space, so markdown cannot start a list there
     seg = core.segments("Then\n- a list item, and $x =\n-y$ holds.")[0]
-    assert seg.content == "Then\n\\- a list item, and $x =\n-y$ holds."
+    assert seg.content == "Then\n\\- a list item, and $x = -y$ holds."
+
+
+def test_citation_lists_are_split_into_single_citations():
+    assert core.split_citation_lists("It holds [1, 6].") == "It holds [1][6]."
+    assert core.split_citation_lists("It holds [2,3,4].") == "It holds [2][3][4]."
+    assert core.split_citation_lists("It holds [1][2].") == "It holds [1][2]."
+    assert core.split_citation_lists("A vector [a, b] stays.") == "A vector [a, b] stays."
+
+
+def test_answer_with_citation_list_counts_as_grounded():
+    from src.rag.answer import Answer, Source, verify
+    src = [Source(n, f"c{n}", "h", "t", (1, 2), 10) for n in (1, 2)]
+    text = "The field obeys the Klein-Gordon equation [1, 2]."
+    cited, invalid, uncited, refused = verify(text, 2)
+    strict = Answer("q", text, src, cited, invalid, uncited, refused)
+    assert not strict.grounded  # the strict check of the evaluation is unchanged
+    lenient = core.accept_citation_lists(strict)
+    assert lenient.grounded and lenient.cited == [1, 2]
+    assert lenient.text == "The field obeys the Klein-Gordon equation [1][2]."
+    assert core.accept_citation_lists(lenient) is lenient
 
 
 def test_broken_inline_math_is_shown_as_text_not_sent_to_katex():
