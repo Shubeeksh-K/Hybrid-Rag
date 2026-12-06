@@ -1,15 +1,26 @@
-"""Baseline 2: recursive splitting (the usual RAG-library default).
+"""The chunking method used by the final system: recursive splitting.
 
-Split on the coarsest separator first ("\\n\\n", then "\\n", then " "), recursing
-into any piece still over the size limit, then greedily merge neighbouring
-pieces up to `size` tokens with `overlap` tokens carried into the next chunk.
-It respects paragraphs and sentences-ish, but knows nothing about equations.
+Cut the text at the biggest natural break first (a blank line, then a line break, then a
+space), and cut any piece that is still too long at the next smaller break. Then glue
+neighbouring pieces back together up to `size` tokens, repeating the last `overlap` tokens
+at the start of the next chunk so a sentence on a boundary appears in both.
+
+Example: a 300-token paragraph followed by a 100-token equation block becomes one chunk of
+most of the paragraph (up to 256 tokens), then a chunk of the rest (plus 32 repeated
+ones) glued to the equation block, because the equation still fits.
 """
 from __future__ import annotations
 
 from ..parser.schema import Document
-from .base import (CHUNK_TOKENS, OVERLAP_TOKENS, Chunk, count_tokens, encoder,
-                   flatten, make_chunk)
+from .base import (
+    CHUNK_TOKENS,
+    OVERLAP_TOKENS,
+    Chunk,
+    count_tokens,
+    encoder,
+    flatten,
+    make_chunk,
+)
 
 SEPARATORS = ["\n\n", "\n", " "]
 
@@ -72,6 +83,7 @@ def recursive_spans(text: str, start: int, end: int, size: int = CHUNK_TOKENS,
 
 
 def chunk_recursive(doc: Document, size: int = CHUNK_TOKENS, overlap: int = OVERLAP_TOKENS) -> list[Chunk]:
+    """Chunk the whole document (chunks of at most `size` tokens, `overlap` repeated)."""
     flat = flatten(doc)
     chunks: list[Chunk] = []
     for a, b in recursive_spans(flat.text, 0, len(flat.text), size, overlap):

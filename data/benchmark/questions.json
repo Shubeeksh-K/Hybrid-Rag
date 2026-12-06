@@ -19,8 +19,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q02",
@@ -42,8 +41,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q03",
@@ -69,8 +67,7 @@
     ],
     "similar_equations": [],
     "confidence": "medium",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q04",
@@ -94,8 +91,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q05",
@@ -115,8 +111,7 @@
     ],
     "similar_equations": [],
     "confidence": "medium",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q06",
@@ -138,8 +133,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q07",
@@ -159,8 +153,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q08",
@@ -184,8 +177,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q09",
@@ -207,8 +199,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q10",
@@ -228,8 +219,7 @@
     ],
     "similar_equations": [],
     "confidence": "medium",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q11",
@@ -249,8 +239,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q12",
@@ -276,8 +265,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q13",
@@ -297,8 +285,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q14",
@@ -318,8 +305,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q15",
@@ -342,8 +328,7 @@
     ],
     "similar_equations": [],
     "confidence": "medium",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q16",
@@ -361,8 +346,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q17",
@@ -380,8 +364,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q18",
@@ -399,8 +382,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q19",
@@ -421,8 +403,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q20",
@@ -440,8 +421,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q21",
@@ -459,8 +439,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q22",
@@ -480,8 +459,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q23",
@@ -501,8 +479,7 @@
       "14.2:eq24"
     ],
     "confidence": "high",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q24",
@@ -520,8 +497,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q25",
@@ -539,8 +515,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q26",
@@ -565,8 +540,7 @@
       "7.2:eq3"
     ],
     "confidence": "medium",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q27",
@@ -584,8 +558,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q28",
@@ -607,8 +580,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q29",
@@ -626,8 +598,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q30",
@@ -645,8 +616,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q31",
@@ -666,8 +636,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q32",
@@ -685,8 +654,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q33",
@@ -709,8 +677,7 @@
       "20.4:eq1"
     ],
     "confidence": "medium",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q34",
@@ -730,8 +697,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q35",
@@ -751,8 +717,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q36",
@@ -772,8 +737,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q37",
@@ -793,8 +757,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shubeeksh",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q38",
@@ -816,8 +779,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Helen",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q39",
@@ -837,8 +799,7 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Sanjay",
-    "status": "draft"
+    "status": "ai-reviewed"
   },
   {
     "id": "Q40",
@@ -858,7 +819,6 @@
     ],
     "similar_equations": [],
     "confidence": "high",
-    "reviewer": "Shreya",
-    "status": "draft"
+    "status": "ai-reviewed"
   }
 ]

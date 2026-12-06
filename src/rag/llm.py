@@ -1,4 +1,4 @@
-"""Minimal LLM clients. Ollama over HTTP (stdlib only) and a scripted fake for tests."""
+"""Talking to a local language model through Ollama (standard library only)."""
 from __future__ import annotations
 
 import json
@@ -6,26 +6,32 @@ import urllib.request
 from dataclasses import dataclass, field
 
 OLLAMA_URL = "http://localhost:11434"
-DEFAULT_MODEL = "granite4.2:8b"
+DEFAULT_MODEL = "qwen3.5:9b"   # the answering model; chosen over granite4.2:8b and gpt-oss:20b
 
 
 class LLM:
-    def chat(self, system: str, user: str) -> str:  # pragma: no cover - interface
+    """What the rest of the code needs from a language model: one question in, one reply out."""
+
+    def chat(self, system: str, user: str) -> str:
+        """Send a system instruction and a user message; return the model's reply."""
         raise NotImplementedError
 
 
 @dataclass
 class OllamaLLM(LLM):
+    """A model served by a local Ollama server. Temperature 0 makes replies repeatable."""
+
     model: str = DEFAULT_MODEL
     url: str = OLLAMA_URL
     temperature: float = 0.0
-    num_ctx: int = 8192
-    timeout: int = 600
-    num_predict: int | None = None
-    think: bool | None = None
-    last_done_reason: str | None = field(default=None, init=False)
+    num_ctx: int = 8192                # how much text the model can read at once, in tokens
+    timeout: int = 600                 # seconds to wait for a reply
+    num_predict: int | None = None     # longest reply, in tokens (None: the model decides)
+    think: bool | str | None = None    # let the model reason first (True/False, or a level like "low")
+    last_done_reason: str | None = field(default=None, init=False)  # "stop", or "length" if cut off
 
     def chat(self, system: str, user: str) -> str:
+        """Send the messages to the server and return the reply text."""
         options = {"temperature": self.temperature, "num_ctx": self.num_ctx}
         if self.num_predict is not None:
             options["num_predict"] = self.num_predict
@@ -34,20 +40,9 @@ class OllamaLLM(LLM):
                 "options": options}
         if self.think is not None:
             body["think"] = self.think
-        req = urllib.request.Request(f"{self.url}/api/chat", json.dumps(body).encode(),
-                                     {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            result = json.loads(resp.read())
+        request = urllib.request.Request(f"{self.url}/api/chat", json.dumps(body).encode(),
+                                         {"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            result = json.loads(response.read())
         self.last_done_reason = result.get("done_reason")
         return result["message"]["content"].strip()
-
-
-@dataclass
-class FakeLLM(LLM):
-    """Returns canned replies in order (last one repeats); records prompts."""
-    replies: list[str]
-    calls: list[tuple[str, str]] = None
-
-    def chat(self, system: str, user: str) -> str:
-        self.calls = (self.calls or []) + [(system, user)]
-        return self.replies[min(len(self.calls) - 1, len(self.replies) - 1)]

@@ -1,0 +1,142 @@
+{
+ "labeller": "AI coding assistant, not checked by a person",
+ "scope": "every second test question, first 20 of 30 (the Ragas subset)",
+ "rubric": "correct = states the reference answer's key point with no false claim; partial = right topic but misses or garbles the key point; wrong = false claim, false refusal, or no answer",
+ "summary": {
+  "original": {
+   "correct": 12,
+   "partial": 4,
+   "wrong": 4
+  },
+  "improved": {
+   "correct": 17,
+   "partial": 2,
+   "wrong": 1
+  },
+  "improved_better": 6,
+  "improved_worse": 0,
+  "sign_test_p": 0.031
+ },
+ "labels": [
+  {
+   "id": "T01",
+   "original": "wrong",
+   "improved": "partial",
+   "note": "new: gives linear-transformation reason, misses the unbounded-energy point; old: argues from causality only"
+  },
+  {
+   "id": "T03",
+   "original": "wrong",
+   "improved": "wrong",
+   "note": "new: says the sources do not explain it (retrieval missed the passage), an honest non-answer; old: invents a reason"
+  },
+  {
+   "id": "T05",
+   "original": "wrong",
+   "improved": "correct",
+   "note": "old describes the inner product but never reaches antiparticles"
+  },
+  {
+   "id": "T07",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T09",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T11",
+   "original": "partial",
+   "improved": "partial",
+   "note": "both muddled about which sign causality selects"
+  },
+  {
+   "id": "T13",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T15",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T17",
+   "original": "wrong",
+   "improved": "correct",
+   "note": "old refuses although the answer is in the notes"
+  },
+  {
+   "id": "T19",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T21",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T23",
+   "original": "partial",
+   "improved": "correct",
+   "note": "old cites the vertex function instead of the self-energy pole shift"
+  },
+  {
+   "id": "T25",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T27",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T29",
+   "original": "partial",
+   "improved": "correct",
+   "note": "old describes tadpole removal, not the counter term"
+  },
+  {
+   "id": "T31",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T33",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T35",
+   "original": "partial",
+   "improved": "correct",
+   "note": "old only confirms existence of B, C instead of saying what they define"
+  },
+  {
+   "id": "T37",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  },
+  {
+   "id": "T39",
+   "original": "correct",
+   "improved": "correct",
+   "note": ""
+  }
+ ]
+}

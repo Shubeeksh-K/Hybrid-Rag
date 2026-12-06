@@ -1,10 +1,11 @@
-"""Grounded answering: retrieve -> numbered sources -> LLM answer with [n] citations -> verify.
+"""Cited answering: search, show the model numbered passages, check its citations.
 
     uv run python -m src.rag.answer "How is the Klein-Gordon equation derived from an action?"
 
-The model may only use the numbered sources. After generation we check mechanically that
-every citation index exists and every sentence of the answer carries a citation (or the
-answer is the explicit refusal). Failures are reported, not hidden.
+The model may only use the numbered passages ("sources"). After it answers we check
+mechanically that every citation number exists and that every sentence carries a citation (or
+that the answer is the plain refusal). The check looks at format only: it cannot tell whether
+a cited passage really supports the sentence. Failures are reported, not hidden.
 """
 from __future__ import annotations
 
@@ -12,11 +13,13 @@ import argparse
 import re
 from dataclasses import dataclass, field
 
-from ..retrieval.dense import PRESETS, DenseIndex
-from ..retrieval.hybrid import Hit, Retriever
-from .llm import LLM, OllamaLLM
+from ..retrieval.hybrid import Hit
+from ..retrieval.pipeline import STRATEGY, Searcher, SearchPipeline
+from .llm import DEFAULT_MODEL, LLM, OllamaLLM
 
 REFUSAL = "Not found in the notes."
+CONTEXT_TOKENS = 1500   # how much retrieved text the model gets; a middle value that fits its 8,192-token window
+SEARCH_DEPTH = 12       # how many results are considered when filling that budget
 SYSTEM = f"""You answer questions about quantum field theory using ONLY the numbered sources provided.
 Rules:
 - Every sentence of your answer must end with a citation like [1] or [2][3] naming the source(s) it relies on.
@@ -28,61 +31,73 @@ Rules:
 
 @dataclass
 class Source:
+    """A passage shown to the model under a number the answer can cite."""
+
     n: int
     chunk_id: str
     header: str
     text: str
-    lines: tuple[int, int]
+    lines: tuple[int, int]   # line numbers in the source file
     tokens: int
 
 
 @dataclass
 class Answer:
+    """The model's answer and the result of the citation check."""
+
     question: str
     text: str
     sources: list[Source]
-    cited: list[int] = field(default_factory=list)
-    invalid_citations: list[int] = field(default_factory=list)
-    uncited_sentences: list[str] = field(default_factory=list)
+    cited: list[int] = field(default_factory=list)               # source numbers the answer cites
+    invalid_citations: list[int] = field(default_factory=list)   # cited numbers that do not exist
+    uncited_sentences: list[str] = field(default_factory=list)   # sentences with no citation
     refused: bool = False
 
     @property
     def grounded(self) -> bool:
+        """True if the citation check passed (a refusal also passes)."""
         return self.refused or (bool(self.cited) and not self.invalid_citations and not self.uncited_sentences)
 
 
 def pack_sources(hits: list[Hit], budget: int) -> list[Source]:
-    """Take ranked chunks until the token budget is used (skip a chunk that would overshoot by >50%)."""
-    out, used = [], 0
-    for h in hits:
-        c = h.chunk
-        if out and used + c.n_tokens > budget * 1.5:
+    """Fill the token budget with the best results, in rank order.
+
+    Stops once the budget is reached. A result that would push the total past 1.5x the budget
+    is skipped so that one long chunk cannot crowd out the rest.
+    """
+    sources, used = [], 0
+    for hit in hits:
+        c = hit.chunk
+        if sources and used + c.n_tokens > budget * 1.5:
             continue
-        out.append(Source(len(out) + 1, c.chunk_id, c.header_path, c.text, (c.line_start, c.line_end), c.n_tokens))
+        sources.append(Source(len(sources) + 1, c.chunk_id, c.header_path, c.text,
+                              (c.line_start, c.line_end), c.n_tokens))
         used += c.n_tokens
         if used >= budget:
             break
-    return out
+    return sources
 
 
 def build_prompt(question: str, sources: list[Source]) -> str:
+    """The user message: numbered sources followed by the question."""
     blocks = [f"[{s.n}] (section: {s.header})\n{s.text}" for s in sources]
     return "Sources:\n\n" + "\n\n".join(blocks) + f"\n\nQuestion: {question}\nAnswer:"
 
 
 def split_sentences(text: str) -> list[str]:
-    """Split on sentence ends outside math; a citation after the period belongs to the sentence."""
+    """Split an answer into sentences, ignoring full stops inside $...$ and keeping a citation with its sentence."""
     masked = re.sub(r"\$[^$]*\$", lambda m: m.group(0).replace(".", "\u0001"), text)
     parts = re.split(r"(?<=[.!?])\s*((?:\[\d+\])*)\s+(?=[A-Z$\\])", masked)
-    sents, i = [], 0
+    sentences, i = [], 0
     while i < len(parts):
-        s = parts[i] + (parts[i + 1] if i + 1 < len(parts) else "")
-        sents.append(s.replace("\u0001", ".").strip())
+        sentence = parts[i] + (parts[i + 1] if i + 1 < len(parts) else "")
+        sentences.append(sentence.replace("\u0001", ".").strip())
         i += 2
-    return [s for s in sents if s]
+    return [s for s in sentences if s]
 
 
 def verify(text: str, n_sources: int) -> tuple[list[int], list[int], list[str], bool]:
+    """Citation check. Returns (cited numbers, invalid numbers, uncited sentences, refused?)."""
     refused = text.strip().rstrip(".").lower() == REFUSAL.rstrip(".").lower()
     cited = sorted({int(m) for m in re.findall(r"\[(\d+)\]", text)})
     invalid = [c for c in cited if not 1 <= c <= n_sources]
@@ -91,39 +106,45 @@ def verify(text: str, n_sources: int) -> tuple[list[int], list[int], list[str], 
 
 
 class Answerer:
-    def __init__(self, retriever: Retriever, llm: LLM, budget: int = 1500, k: int = 12):
-        self.retriever, self.llm, self.budget, self.k = retriever, llm, budget, k
+    """Answers questions from the notes with citations."""
+
+    def __init__(self, searcher: Searcher, llm: LLM, budget: int = CONTEXT_TOKENS, depth: int = SEARCH_DEPTH):
+        self.searcher, self.llm, self.budget, self.depth = searcher, llm, budget, depth
 
     def ask(self, question: str) -> Answer:
-        hits = self.retriever.retrieve(question, k=self.k, mode="hybrid", dense_mode="full",
-                                       with_parent=False)
-        sources = pack_sources(hits, self.budget)
+        """Search for passages, then answer from them."""
+        hits = self.searcher.retrieve(question, k=self.depth)
+        return self.answer_from(question, pack_sources(hits, self.budget))
+
+    def answer_from(self, question: str, sources: list[Source]) -> Answer:
+        """Answer from passages that were already chosen (the demo uses this)."""
         text = self.llm.chat(SYSTEM, build_prompt(question, sources))
         cited, invalid, uncited, refused = verify(text, len(sources))
         return Answer(question, text, sources, cited, invalid, uncited, refused)
 
 
-def render(a: Answer) -> str:
-    out = [a.text, ""]
-    for s in a.sources:
-        mark = "*" if s.n in a.cited else " "
-        out.append(f"{mark}[{s.n}] {s.header}  (Final.tex L{s.lines[0]}-{s.lines[1]}, {s.tokens} tok)")
-    status = "grounded" if a.grounded else (f"NOT GROUNDED: invalid={a.invalid_citations} "
-                                            f"uncited={len(a.uncited_sentences)}")
-    out.append(f"\n[{status}; * = cited]")
-    return "\n".join(out)
+def render(answer: Answer) -> str:
+    """Plain-text view of an answer for the command line."""
+    lines = [answer.text, ""]
+    for s in answer.sources:
+        mark = "*" if s.n in answer.cited else " "
+        lines.append(f"{mark}[{s.n}] {s.header}  (Final.tex L{s.lines[0]}-{s.lines[1]}, {s.tokens} tok)")
+    status = "grounded" if answer.grounded else (f"NOT GROUNDED: invalid={answer.invalid_citations} "
+                                                 f"uncited={len(answer.uncited_sentences)}")
+    lines.append(f"\n[{status}; * = cited]")
+    return "\n".join(lines)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
+    """Command line: ask one question."""
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("question")
-    ap.add_argument("--strategy", default="recursive")
-    ap.add_argument("--model", default="granite4.2:8b")
-    ap.add_argument("--budget", type=int, default=1500)
+    ap.add_argument("--strategy", default=STRATEGY)
+    ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--budget", type=int, default=CONTEXT_TOKENS)
     args = ap.parse_args()
-    r = Retriever(args.strategy)
-    r.dense = DenseIndex(r.chunks, PRESETS["nomic"](), args.strategy)
-    print(render(Answerer(r, OllamaLLM(args.model), args.budget).ask(args.question)))
+    llm = OllamaLLM(args.model, think=False, num_predict=768)
+    print(render(Answerer(SearchPipeline.load(args.strategy), llm, args.budget).ask(args.question)))
 
 
 if __name__ == "__main__":

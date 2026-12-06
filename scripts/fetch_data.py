@@ -12,6 +12,7 @@ OUT = Path(__file__).resolve().parent.parent / "data" / "raw" / "date2207"
 
 
 def main() -> None:
+    """Download and unpack the notes from arXiv."""
     OUT.mkdir(parents=True, exist_ok=True)
     tar_path = OUT.parent / "date2207.tar"
     urllib.request.urlretrieve(f"https://arxiv.org/e-print/{ARXIV_ID}", tar_path)

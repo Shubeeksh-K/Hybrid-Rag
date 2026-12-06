@@ -1,17 +1,15 @@
-import zlib
-from pathlib import Path
-
+"""Tests of the search pieces: symbol normalizer, keyword search, dense search, hybrid search."""
 import numpy as np
 import pytest
 
-from src.chunking.base import CHUNK_TOKENS  # noqa: F401  (keeps import path check)
+from src.chunking.base import load_jsonl
 from src.parser.normalizer import symbols_of_latex, symbols_of_query, symbols_of_text
+from src.paths import chunk_file
 from src.retrieval.bm25 import BM25, lexical_tokens
-from src.retrieval.dense import DenseIndex, mrl_vectors
-from src.retrieval.hybrid import CHUNK_DIR, Retriever
-
-HAVE_CHUNKS = (CHUNK_DIR / "chunks_equation.jsonl").exists()
-needs_chunks = pytest.mark.skipif(not HAVE_CHUNKS, reason="run src.chunking.run first")
+from src.retrieval.dense import DenseIndex, unit_length
+from src.retrieval.hybrid import HybridRetriever, rescale
+from src.retrieval.symbol import SymbolIndex
+from tests.fakes import FakeEmbedder, make_chunk
 
 
 # ---- normalizer --------------------------------------------------------------
@@ -48,73 +46,70 @@ def test_bm25_ranks_matching_doc_first():
     assert bm.scores(["zzz"]).sum() == 0
 
 
-# ---- dense (fake embedder, no model download) ---------------------------------
-class FakeEmbedder:
-    key, layer_norm = "fake", False
-
-    def embed(self, texts, kind):
-        out = np.zeros((len(texts), 256), dtype=np.float32)
-        for r, t in enumerate(texts):
-            for w in lexical_tokens(t):
-                out[r, zlib.crc32(w.encode()) % 256] += 1.0
-        return out
+# ---- dense (fake embedder, no model download) ----------------------------------
+CHUNKS = [make_chunk(1, "the klein gordon equation"), make_chunk(2, "gordon gordon klein equation action"),
+          make_chunk(3, r"photons and $\Box\phi = 0$"), make_chunk(4, "unrelated renormalization")]
 
 
-def test_mrl_truncation_is_normalized_prefix():
-    raw = np.random.default_rng(0).normal(size=(4, 32)).astype(np.float32)
-    short = mrl_vectors(raw, 8, False)
-    assert short.shape == (4, 8) and np.allclose(np.linalg.norm(short, axis=1), 1)
-    p = raw[:, :8] / np.linalg.norm(raw[:, :8], axis=1, keepdims=True)
-    assert np.allclose(short, p, atol=1e-6)
+def test_unit_length_makes_dot_product_a_cosine():
+    v = unit_length(np.array([[3.0, 4.0], [0.0, 0.0]], dtype=np.float32))
+    assert np.allclose(v[0], [0.6, 0.8]) and np.allclose(v[1], [0.0, 0.0])
 
 
-@needs_chunks
-def test_funnel_modes():
-    r = Retriever("section")
-    d = DenseIndex(r.chunks, FakeEmbedder(), "section", short_dim=64, shortlist=10, cache=False)
-    q = "scalar field Klein-Gordon equation action"
-    full, short, funnel = (d.scores(q, m) for m in ("full", "short", "funnel"))
-    assert np.isfinite(full).all() and np.isfinite(short).all()
-    assert np.isfinite(funnel).sum() == 10
-    shortlist = set(np.argsort(-short)[:10])
-    assert set(np.flatnonzero(np.isfinite(funnel))) == shortlist
-    d_all = DenseIndex(r.chunks, FakeEmbedder(), "section", short_dim=64, shortlist=len(r.chunks), cache=False)
-    assert d_all.scores(q, "funnel").argmax() == full.argmax()  # full shortlist == full search
+def test_dense_scores_rank_shared_words_first():
+    index = DenseIndex(CHUNKS, FakeEmbedder(), "t", use_cache=False)
+    scores = index.scores("klein gordon equation")
+    assert scores.shape == (4,) and scores.argmax() in (0, 1) and scores[3] < scores[0]
 
 
-# ---- retriever -------------------------------------------------------------------
-@pytest.fixture(scope="module")
-def retr():
-    r = Retriever("equation")
-    r.dense = DenseIndex(r.chunks, FakeEmbedder(), "equation", short_dim=64, cache=False)
-    return r
+def test_dense_cache_is_reused_and_invalidated(tmp_path, monkeypatch):
+    monkeypatch.setattr("src.retrieval.dense.CACHE_DIR", tmp_path)
+
+    class Counting(FakeEmbedder):
+        calls = 0
+
+        def embed(self, texts, kind):
+            Counting.calls += kind == "document"
+            return super().embed(texts, kind)
+
+    DenseIndex(CHUNKS, Counting(), "t")
+    DenseIndex(CHUNKS, Counting(), "t")
+    assert Counting.calls == 1                       # second load came from disk
+    DenseIndex(CHUNKS[:3], Counting(), "t")
+    assert Counting.calls == 2                       # different texts: recomputed
 
 
-@needs_chunks
-@pytest.mark.parametrize("mode", ["bm25", "dense", "symbol", "hybrid", "rrf"])
-def test_all_modes_return_sorted_hits(retr, mode):
-    hits = retr.retrieve(r"\Box\phi + m^2\phi = 0", k=5, mode=mode)
-    assert len(hits) == 5
-    assert [h.rank for h in hits] == [1, 2, 3, 4, 5]
+# ---- hybrid -------------------------------------------------------------------------
+@pytest.fixture
+def retriever():
+    return HybridRetriever(list(CHUNKS), DenseIndex(CHUNKS, FakeEmbedder(), "t", use_cache=False))
+
+
+def test_rescale_maps_candidates_to_unit_range():
+    s = np.array([5.0, 1.0, 3.0, 99.0])
+    out = rescale(s, np.array([0, 1, 2]))
+    assert list(out) == [1.0, 0.0, 0.5, 0.0]        # chunk 3 is not a candidate
+
+
+def test_hybrid_hits_are_ranked_and_carry_signals(retriever):
+    hits = retriever.retrieve("klein gordon equation", k=3)
+    assert [h.rank for h in hits] == [1, 2, 3]
     assert all(a.score >= b.score for a, b in zip(hits, hits[1:]))
+    assert hits[0].chunk.chunk_id in ("t:1", "t:2") and set(hits[0].signals) >= {"dense", "keyword"}
 
 
-@needs_chunks
-def test_symbol_query_finds_klein_gordon_variation(retr):
-    top = retr.retrieve(r"\Box\phi + m^2\phi = 0", k=3, mode="symbol")
-    assert any("6:eq3" in h.chunk.equation_ids for h in top)
+def test_silent_signal_is_left_out(retriever):
+    hits = retriever.retrieve("klein gordon equation", k=4)     # no mathematics in the question
+    assert all("symbol" not in h.signals for h in hits)
+    assert "symbol" in retriever.retrieve(r"\Box\phi = 0", k=1)[0].signals
 
 
-@needs_chunks
-def test_symbol_signal_abstains_without_math(retr):
-    assert retr.symbol.scores("How is the Klein-Gordon equation derived?").sum() == 0
+def test_symbol_signal_abstains_without_math():
+    assert SymbolIndex(CHUNKS).scores("How is the Klein-Gordon equation derived?").sum() == 0
 
 
-@needs_chunks
-def test_hierarchical_hits_carry_parent():
-    r = Retriever("hierarchical")
-    hits = r.retrieve(r"\partial_\mu\phi\partial^\mu\phi", k=5, mode="bm25")
-    for h in hits:
-        assert (h.parent is None) == (h.chunk.parent_id is None)
-        if h.parent:
-            assert h.parent.chunk_id == h.chunk.parent_id
+@pytest.mark.skipif(not chunk_file("recursive").exists(), reason="run src.chunking.run first")
+def test_symbol_query_finds_klein_gordon_variation():
+    chunks = load_jsonl(chunk_file("recursive"))
+    top = np.argsort(-SymbolIndex(chunks).scores(r"\Box\phi + m^2\phi = 0"))[:3]
+    assert any("6:eq3" in chunks[i].equation_ids + chunks[i].cut_equation_ids for i in top)

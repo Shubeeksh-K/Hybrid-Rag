@@ -5,14 +5,13 @@ or Final.tex line ranges), never chunk ids, so every chunking method is scored o
 same truth. A chunk is a hit when it touches at least one gold block.
 
 Gold labels here are PROPOSALS written by reading the notes. They must be verified
-by a human (see scripts/build_review_page.py) before being used for results.
+by a second person; so far they have only had an AI check.
 
     uv run python scripts/build_benchmark.py
 """
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 from src.parser.normalizer import symbols_of_latex
@@ -21,7 +20,6 @@ from src.parser.schema import Document
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "data/processed/date_qft.json"
 OUT = ROOT / "data/benchmark/questions.json"
-REVIEWERS = ["Shubeeksh", "Helen", "Sanjay", "Shreya"]
 
 # (type, query, what-the-answer-should-show, gold anchors, confidence)
 # type: concept | equation | notation | context
@@ -154,6 +152,7 @@ Q = [
 
 
 def resolve(doc: Document, item: str) -> list[str]:
+    """Turn a gold item (an equation id, a block id or a line range) into block ids."""
     blocks = [(s, b) for s in doc.iter_sections() for b in s.blocks]
     if item.startswith("L"):
         a, b = map(int, item[1:].split("-"))
@@ -179,6 +178,7 @@ def similar_equations(doc: Document, gold_eqs: list[str], threshold: float = 0.6
 
 
 def main() -> None:
+    """Resolve every question's gold items and write the question file."""
     doc = Document.load(DOC)
     sec_of = {b.block_id: s.section_id for s in doc.iter_sections() for b in s.blocks}
     questions = []
@@ -200,8 +200,7 @@ def main() -> None:
             "gold_sections": sorted({sec_of[b] for b in blocks}),
             "similar_equations": similar_equations(doc, eqs) if qtype in ("equation", "notation") else [],
             "confidence": conf,
-            "reviewer": REVIEWERS[i % len(REVIEWERS)],
-            "status": "draft",
+            "status": "ai-reviewed",
         })
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(questions, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -209,7 +208,6 @@ def main() -> None:
     print(f"wrote {len(questions)} questions -> {OUT}")
     print("by type:", dict(Counter(q["type"] for q in questions)))
     print("by confidence:", dict(Counter(q["confidence"] for q in questions)))
-    print("by reviewer:", dict(Counter(q["reviewer"] for q in questions)))
     print("gold blocks per question: min", min(len(q["gold_blocks"]) for q in questions),
           "max", max(len(q["gold_blocks"]) for q in questions))
 

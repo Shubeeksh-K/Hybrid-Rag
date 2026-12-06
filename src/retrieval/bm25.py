@@ -1,7 +1,8 @@
-"""BM25 (own implementation) + a LaTeX-aware lexical tokenizer.
+"""Keyword search with BM25, a standard word-matching score.
 
-One small BM25 class serves two signals: lexical search over chunk text, and
-symbol search over normalized notation tokens (see symbol.py).
+BM25 scores a chunk higher when it contains the question's words, counts rare words more than
+common ones, and does not favour a chunk just for being long. One small class serves two
+signals: keyword search over chunk text (below) and symbol search over notation (symbol.py).
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ STOPWORDS = frozenset(
 
 
 def lexical_tokens(text: str) -> list[str]:
+    """Split text into lower-case words, splitting LaTeX commands too (`\\partial_\\mu` -> partial, mu)."""
     out = []
     for m in _TOKEN.finditer(text):
         t = m.group().lstrip("\\").lower()
@@ -31,6 +33,8 @@ def lexical_tokens(text: str) -> list[str]:
 
 
 class BM25:
+    """BM25 over a list of documents, each given as a list of tokens."""
+
     def __init__(self, docs: list[list[str]], k1: float = 1.5, b: float = 0.75):
         self.k1, self.b, self.n = k1, b, len(docs)
         self.doclen = np.array([len(d) for d in docs], dtype=float)
@@ -45,6 +49,7 @@ class BM25:
                      for t, p in postings.items()}
 
     def scores(self, query_tokens: list[str]) -> np.ndarray:
+        """The BM25 score of every document for the query tokens."""
         s = np.zeros(self.n)
         norm = self.k1 * (1 - self.b + self.b * self.doclen / (self.avgdl or 1.0))
         for term in query_tokens:  # repeated query terms count repeatedly
@@ -56,10 +61,11 @@ class BM25:
 
 
 class LexicalIndex:
-    """BM25 over `header_path + text` of each chunk."""
+    """Keyword search over the searchable text of each chunk (heading path, description, body)."""
 
     def __init__(self, chunks: list[Chunk]):
         self.bm25 = BM25([lexical_tokens(index_text(c)) for c in chunks])
 
     def scores(self, query: str) -> np.ndarray:
+        """The keyword score of every chunk for a question."""
         return self.bm25.scores(lexical_tokens(query))

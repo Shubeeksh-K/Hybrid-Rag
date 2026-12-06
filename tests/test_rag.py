@@ -1,7 +1,8 @@
-from src.rag.answer import REFUSAL, Answerer, split_sentences, verify
-from src.rag.llm import FakeLLM
-from src.retrieval.hybrid import Retriever
 from src.chunking.base import Chunk
+from src.rag.answer import REFUSAL, Answerer, pack_sources, split_sentences, verify
+from src.retrieval.dense import DenseIndex
+from src.retrieval.hybrid import Hit, HybridRetriever
+from tests.fakes import FakeEmbedder, FakeLLM
 
 
 def chunk(i, text):
@@ -25,8 +26,25 @@ def test_verify_refusal_is_grounded():
 
 def test_answerer_end_to_end_with_fake_llm():
     chunks = [chunk(1, "The Klein-Gordon equation is Box phi = m^2 phi."), chunk(2, "Wick theorem contractions.")]
-    r = Retriever("t", dense=None, chunks=chunks)
+    r = HybridRetriever(chunks, DenseIndex(chunks, FakeEmbedder(), "t", use_cache=False))
     llm = FakeLLM(["The field obeys the Klein-Gordon equation [1]."])
     a = Answerer(r, llm).ask("Klein-Gordon equation")
     assert a.grounded and a.cited == [1]
     assert "Klein-Gordon" in llm.calls[0][1] and "[1]" in llm.calls[0][1]
+
+
+def sized(i, tokens):
+    return Hit(i, 1.0, Chunk(chunk_id=f"c{i}", strategy="t", text=f"text {i}", header_path="1 Intro", section_id="1",
+                             block_ids=[f"1:b{i}"], line_start=i, line_end=i, n_tokens=tokens))
+
+
+def test_pack_stops_when_the_budget_is_used():
+    sources = pack_sources([sized(i, 400) for i in range(1, 9)], budget=1500)
+    assert [s.n for s in sources] == [1, 2, 3, 4]          # 4 x 400 = 1,600 >= 1,500
+    assert sources[0].chunk_id == "c1" and sources[0].tokens == 400
+
+
+def test_pack_skips_a_chunk_that_would_overshoot_by_half():
+    sources = pack_sources([sized(1, 1000), sized(2, 3000), sized(3, 400)], budget=1500)
+    assert [s.chunk_id for s in sources] == ["c1", "c3"]   # c2 would pass 1.5x the budget
+    assert [s.n for s in sources] == [1, 2]                # numbering stays consecutive

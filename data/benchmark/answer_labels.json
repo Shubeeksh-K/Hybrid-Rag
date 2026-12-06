@@ -1,0 +1,138 @@
+{
+  "labeller": "AI coding assistant (not independently checked by a person)",
+  "run": "granite4.2:8b, num_predict=768, think=false",
+  "rubric": {
+    "supported": "every substantive claim is backed by the cited passages",
+    "correct": "answers the question accurately and completely"
+  },
+  "labels": [
+    {
+      "strategy": "recursive",
+      "id": "Q01",
+      "mechanical": false,
+      "supported": true,
+      "correct": true,
+      "note": ""
+    },
+    {
+      "strategy": "recursive",
+      "id": "Q07",
+      "mechanical": true,
+      "supported": true,
+      "correct": true,
+      "note": ""
+    },
+    {
+      "strategy": "recursive",
+      "id": "Q09",
+      "mechanical": false,
+      "supported": false,
+      "correct": false,
+      "note": "states F2(0)/2 is the anomalous moment; not in sources and wrong"
+    },
+    {
+      "strategy": "recursive",
+      "id": "Q12",
+      "mechanical": false,
+      "supported": false,
+      "correct": false,
+      "note": "treats an operator-insertion formula as the transition amplitude"
+    },
+    {
+      "strategy": "recursive",
+      "id": "Q15",
+      "mechanical": false,
+      "supported": false,
+      "correct": true,
+      "note": "unsupported remark about massless vector equations"
+    },
+    {
+      "strategy": "recursive",
+      "id": "Q24",
+      "mechanical": true,
+      "supported": false,
+      "correct": false,
+      "note": "calls Z_g a wavefunction renormalization"
+    },
+    {
+      "strategy": "recursive",
+      "id": "Q34",
+      "mechanical": false,
+      "supported": false,
+      "correct": false,
+      "note": "boundary-condition argument not in cited sources"
+    },
+    {
+      "strategy": "recursive",
+      "id": "Q37",
+      "mechanical": true,
+      "supported": true,
+      "correct": false,
+      "note": "gives no energy formula"
+    },
+    {
+      "strategy": "equation",
+      "id": "Q01",
+      "mechanical": false,
+      "supported": false,
+      "correct": true,
+      "note": "Lagrangian and field equation not in the cited sources"
+    },
+    {
+      "strategy": "equation",
+      "id": "Q07",
+      "mechanical": false,
+      "supported": false,
+      "correct": true,
+      "note": "one claim comes from an uncited source"
+    },
+    {
+      "strategy": "equation",
+      "id": "Q09",
+      "mechanical": false,
+      "supported": true,
+      "correct": true,
+      "note": ""
+    },
+    {
+      "strategy": "equation",
+      "id": "Q12",
+      "mechanical": true,
+      "supported": true,
+      "correct": false,
+      "note": "omits inserting complete sets of states"
+    },
+    {
+      "strategy": "equation",
+      "id": "Q15",
+      "mechanical": true,
+      "supported": false,
+      "correct": true,
+      "note": "translation invariance attributed to the wrong source"
+    },
+    {
+      "strategy": "equation",
+      "id": "Q24",
+      "mechanical": true,
+      "supported": true,
+      "correct": true,
+      "note": ""
+    },
+    {
+      "strategy": "equation",
+      "id": "Q34",
+      "mechanical": false,
+      "supported": true,
+      "correct": true,
+      "note": ""
+    },
+    {
+      "strategy": "equation",
+      "id": "Q37",
+      "mechanical": false,
+      "supported": false,
+      "correct": false,
+      "note": "cut off; leaked drafting text"
+    }
+  ]
+}

@@ -1,61 +1,85 @@
-"""Dense retrieval with Matryoshka (truncatable) embeddings + FAISS.
+"""Dense search: find chunks whose meaning is close to the question.
 
-One MRL-capable model embeds every chunk once at full size. Shorter vectors
-are the first `d` dimensions (re-normalized). Three search modes:
+An embedding model turns a text into a list of numbers (a vector) so that texts with similar
+meaning get similar vectors. Every chunk is embedded once and the vectors are saved on disk.
+A question is embedded when it is asked, and every chunk is scored by how close its vector is
+to the question's vector (cosine similarity).
 
-    full    exact search with all dimensions
-    short   exact search with the first `short_dim` dimensions
-    funnel  shortlist top `shortlist` chunks with the short vectors, then
-            re-score only those with the full vectors (coarse-to-fine)
-
-Embeddings are cached on disk per (strategy, model); the model itself is
-pluggable through the `Embedder` protocol, so tests can use a fake one.
+The embedding model sits behind the small `Embedder` interface, so tests can use a fake one.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Protocol
 
-import os
-
-# Both torch and faiss ship an OpenMP runtime on macOS; allow the duplicate (see below).
-os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
-
-import torch  # noqa: F401  must be imported BEFORE faiss: the reverse order segfaults on macOS (OpenMP clash)
-import faiss
 import numpy as np
 
-# torch and faiss bundle separate OpenMP runtimes on macOS; multithreaded faiss search
-# aborts when both are loaded. Our flat indexes are tiny, so single-threaded is fine.
-faiss.omp_set_num_threads(1)
-
 from ..chunking.base import Chunk, index_text
+from ..paths import PROCESSED
 
-ROOT = Path(__file__).resolve().parents[2]
-CACHE_DIR = ROOT / "data/processed/index"
+CACHE_DIR = PROCESSED / "index"
 
 
 class Embedder(Protocol):
-    key: str                       # used in cache file names
-    layer_norm: bool               # apply layer norm before truncation (nomic recipe)
+    """Anything that can turn texts into vectors."""
+
+    key: str  # short name, used in the cache file name
 
     def embed(self, texts: list[str], kind: str) -> np.ndarray:
-        """kind is 'document' or 'query'. Returns raw (n, D) float32."""
+        """Return one vector per text. `kind` is "document" (a chunk) or "query" (a question)."""
 
 
 @dataclass
-class SentenceTransformerEmbedder:
-    """Wraps a sentence-transformers model. Presets below."""
-    model_name: str
-    key: str
-    doc_prefix: str = ""
-    query_prefix: str = ""
-    layer_norm: bool = False
-    max_seq_length: int = 512
-    trust_remote_code: bool = False
+class QwenEmbedder:
+    """Qwen3-Embedding-0.6B, the embedding model of the final system (1,024 numbers per text).
+
+    The model was trained to expect an instruction in front of a question, so questions get
+    one; chunks do not. The model is downloaded on first use and loaded only when needed.
+    """
+
+    model_name: str = "Qwen/Qwen3-Embedding-0.6B"
+    key: str = "qwen3-1024"
+    query_prefix: str = ("Instruct: Given a question about quantum field theory, retrieve passages "
+                         "from lecture notes that answer it\nQuery: ")
+    max_seq_length: int = 1024
+    batch_size: int = 8
+
+    def __post_init__(self):
+        self._model = None
+
+    def _load(self):
+        if self._model is None:
+            import torch
+            from sentence_transformers import SentenceTransformer
+            device = "mps" if torch.backends.mps.is_available() else "cpu"
+            self._model = SentenceTransformer(self.model_name, device=device)
+            self._model.max_seq_length = self.max_seq_length
+        return self._model
+
+    def embed(self, texts: list[str], kind: str) -> np.ndarray:
+        """Embed texts; questions (`kind="query"`) get the instruction prefix."""
+        prefix = self.query_prefix if kind == "query" else ""
+        vectors = self._load().encode([prefix + t for t in texts], batch_size=self.batch_size,
+                                      convert_to_numpy=True, normalize_embeddings=False,
+                                      show_progress_bar=len(texts) > 64)
+        return vectors.astype(np.float32)
+
+
+@dataclass
+class NomicEmbedder:
+    """nomic-embed-text-v1.5 (768 numbers per text), the embedding model of the first system.
+
+    The derivation checker still looks up its evidence with this model, because that is the
+    setting its accuracy was measured with (see docs/final_approach.md, section C3). Each
+    vector is normalised across its numbers before use, as the model's authors recommend.
+    Downloading the model runs code shipped in its repository (`trust_remote_code`).
+    """
+
+    model_name: str = "nomic-ai/nomic-embed-text-v1.5"
+    key: str = "nomic768-ln"
+    max_seq_length: int = 1024
     batch_size: int = 16
 
     def __post_init__(self):
@@ -66,42 +90,27 @@ class SentenceTransformerEmbedder:
             import torch
             from sentence_transformers import SentenceTransformer
             device = "mps" if torch.backends.mps.is_available() else "cpu"
-            self._model = SentenceTransformer(
-                self.model_name, device=device, trust_remote_code=self.trust_remote_code)
+            self._model = SentenceTransformer(self.model_name, device=device, trust_remote_code=True)
             self._model.max_seq_length = self.max_seq_length
         return self._model
 
     def embed(self, texts: list[str], kind: str) -> np.ndarray:
-        prefix = self.doc_prefix if kind == "document" else self.query_prefix
-        return self._load().encode(
-            [prefix + t for t in texts], batch_size=self.batch_size,
-            convert_to_numpy=True, normalize_embeddings=False, show_progress_bar=len(texts) > 64,
-        ).astype(np.float32)
+        """Embed texts with the prefix the model expects for chunks or questions."""
+        prefix = "search_query: " if kind == "query" else "search_document: "
+        raw = self._load().encode([prefix + t for t in texts], batch_size=self.batch_size,
+                                  convert_to_numpy=True, normalize_embeddings=False,
+                                  show_progress_bar=len(texts) > 64).astype(np.float32)
+        return (raw - raw.mean(axis=1, keepdims=True)) / (raw.std(axis=1, keepdims=True) + 1e-5)
 
 
-PRESETS = {
-    # Needs trust_remote_code=True (runs code shipped in the model repo).
-    "nomic": lambda: SentenceTransformerEmbedder(
-        "nomic-ai/nomic-embed-text-v1.5", "nomic768", "search_document: ", "search_query: ",
-        layer_norm=True, max_seq_length=1024, trust_remote_code=True),
-    # Standard BERT architecture: no remote code. 1024-d, MRL-trained, 512-token limit.
-    "mxbai": lambda: SentenceTransformerEmbedder(
-        "mixedbread-ai/mxbai-embed-large-v1", "mxbai1024",
-        "", "Represent this sentence for searching relevant passages: ", max_seq_length=512),
-}
-
-
-def mrl_vectors(raw: np.ndarray, dim: int, layer_norm: bool) -> np.ndarray:
-    """Truncate to the first `dim` dimensions and L2-normalize (inner product = cosine)."""
-    x = raw.astype(np.float32)
-    if layer_norm:
-        x = (x - x.mean(axis=1, keepdims=True)) / (x.std(axis=1, keepdims=True) + 1e-5)
-    x = np.ascontiguousarray(x[:, :dim])
-    norms = np.linalg.norm(x, axis=1, keepdims=True)
-    return x / np.maximum(norms, 1e-12)
+def unit_length(vectors: np.ndarray) -> np.ndarray:
+    """Scale each vector to length 1, so a dot product between two of them is their cosine."""
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    return vectors / np.maximum(norms, 1e-12)
 
 
 def _fingerprint(texts: list[str], embedder_key: str) -> str:
+    """A hash of everything the saved vectors depend on, to detect stale caches."""
     h = hashlib.sha256(embedder_key.encode())
     for t in texts:
         h.update(t.encode())
@@ -109,57 +118,30 @@ def _fingerprint(texts: list[str], embedder_key: str) -> str:
 
 
 class DenseIndex:
-    def __init__(self, chunks: list[Chunk], embedder: Embedder, strategy: str,
-                 short_dim: int = 128, shortlist: int = 100, cache: bool = True):
-        self.embedder, self.n = embedder, len(chunks)
-        self.short_dim, self.shortlist = short_dim, shortlist
-        texts = [index_text(c) for c in chunks]
-        raw = self._load_or_embed(texts, strategy, cache)
-        self.full_dim = raw.shape[1]
-        self.full = mrl_vectors(raw, self.full_dim, embedder.layer_norm)
-        self.short = mrl_vectors(raw, short_dim, embedder.layer_norm)
-        self.full_index = faiss.IndexFlatIP(self.full_dim)
-        self.full_index.add(self.full)
-        self.short_index = faiss.IndexFlatIP(short_dim)
-        self.short_index.add(self.short)
+    """All chunk vectors, searchable by question.
 
-    def _load_or_embed(self, texts, strategy, cache) -> np.ndarray:
-        path = CACHE_DIR / f"{strategy}__{self.embedder.key}.npy"
+    `name` identifies the chunk set in the cache file name (e.g. "recursive+enrich"). The
+    vectors are recomputed whenever the chunk texts or the embedding model change.
+    """
+
+    def __init__(self, chunks: list[Chunk], embedder: Embedder, name: str, use_cache: bool = True):
+        self.embedder = embedder
+        self.vectors = unit_length(self._load_or_embed([index_text(c) for c in chunks], name, use_cache))
+
+    def _load_or_embed(self, texts: list[str], name: str, use_cache: bool) -> np.ndarray:
+        path = CACHE_DIR / f"{name}__{self.embedder.key}.npy"
         meta = path.with_suffix(".json")
-        fp = _fingerprint(texts, self.embedder.key)
-        if cache and path.exists() and meta.exists() and json.loads(meta.read_text())["fp"] == fp:
+        fingerprint = _fingerprint(texts, self.embedder.key)
+        if use_cache and path.exists() and meta.exists() and json.loads(meta.read_text())["fp"] == fingerprint:
             return np.load(path)
-        raw = self.embedder.embed(texts, "document")
-        if cache:
+        vectors = self.embedder.embed(texts, "document")
+        if use_cache:
             path.parent.mkdir(parents=True, exist_ok=True)
-            np.save(path, raw)
-            meta.write_text(json.dumps({"fp": fp, "n": len(texts), "dim": int(raw.shape[1])}))
-        return raw
+            np.save(path, vectors)
+            meta.write_text(json.dumps({"fp": fingerprint, "n": len(texts), "dim": int(vectors.shape[1])}))
+        return vectors
 
-    def _query_vecs(self, query: str):
-        raw = self.embedder.embed([query], "query")
-        return (mrl_vectors(raw, self.full_dim, self.embedder.layer_norm),
-                mrl_vectors(raw, self.short_dim, self.embedder.layer_norm))
-
-    @staticmethod
-    def _all_scores(index: faiss.Index, q: np.ndarray, n: int) -> np.ndarray:
-        d, i = index.search(q, n)
-        out = np.full(n, -np.inf, dtype=np.float32)
-        out[i[0]] = d[0]
-        return out
-
-    def scores(self, query: str, mode: str = "funnel") -> np.ndarray:
-        """Score array over all chunks; chunks outside the funnel shortlist get -inf."""
-        qf, qs = self._query_vecs(query)
-        if mode == "full":
-            return self._all_scores(self.full_index, qf, self.n)
-        if mode == "short":
-            return self._all_scores(self.short_index, qs, self.n)
-        if mode == "funnel":
-            k = min(self.shortlist, self.n)
-            _, cand = self.short_index.search(qs, k)
-            cand = cand[0]
-            out = np.full(self.n, -np.inf, dtype=np.float32)
-            out[cand] = self.full[cand] @ qf[0]   # stage 2: re-score shortlist, full dims
-            return out
-        raise ValueError(f"unknown dense mode {mode!r}")
+    def scores(self, query: str) -> np.ndarray:
+        """Cosine similarity between the question and every chunk."""
+        q = unit_length(self.embedder.embed([query], "query"))
+        return (self.vectors @ q[0]).astype(np.float32)

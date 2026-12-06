@@ -1,0 +1,407 @@
+[
+  {
+    "id": "D01",
+    "title": "Klein-Gordon equation from the action",
+    "topic_section": "6",
+    "steps": [
+      "Premise: $S[\\phi]=\\int d^4x\\,[-\\frac12\\partial_\\mu\\phi\\,\\partial^\\mu\\phi-\\frac12 m^2\\phi^2]$, arbitrary variations $\\delta\\phi$ vanishing at the boundary.",
+      "$\\delta S=\\int d^4x\\,[-\\partial_\\mu\\phi\\,\\partial^\\mu\\delta\\phi-m^2\\phi\\,\\delta\\phi]$",
+      "$\\delta S=\\int d^4x\\,[-\\partial_\\mu(\\partial^\\mu\\phi\\,\\delta\\phi)+(\\Box\\phi-m^2\\phi)\\,\\delta\\phi]$",
+      "The total derivative gives a boundary term that vanishes, so $\\delta S=\\int d^4x\\,(\\Box\\phi-m^2\\phi)\\,\\delta\\phi$",
+      "Since $\\delta\\phi$ is arbitrary, $(\\Box-m^2)\\phi=0$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D02",
+    "title": "Klein-Gordon equation from the action",
+    "topic_section": "6",
+    "steps": [
+      "Premise: $S[\\phi]=\\int d^4x\\,[-\\frac12\\partial_\\mu\\phi\\,\\partial^\\mu\\phi-\\frac12 m^2\\phi^2]$, arbitrary variations $\\delta\\phi$ vanishing at the boundary.",
+      "$\\delta S=\\int d^4x\\,[-\\partial_\\mu\\phi\\,\\partial^\\mu\\delta\\phi-m^2\\phi\\,\\delta\\phi]$",
+      "$\\delta S=\\int d^4x\\,[-\\partial_\\mu(\\partial^\\mu\\phi\\,\\delta\\phi)+(-\\Box\\phi-m^2\\phi)\\,\\delta\\phi]$",
+      "The total derivative gives a boundary term that vanishes, so $\\delta S=-\\int d^4x\\,(\\Box\\phi+m^2\\phi)\\,\\delta\\phi$",
+      "Since $\\delta\\phi$ is arbitrary, $(\\Box+m^2)\\phi=0$"
+    ],
+    "is_correct": false,
+    "wrong_step": 3,
+    "error_type": "sign",
+    "explanation": "Integrating by parts, $-\\partial_\\mu\\phi\\,\\partial^\\mu\\delta\\phi=-\\partial_\\mu(\\partial^\\mu\\phi\\,\\delta\\phi)+\\Box\\phi\\,\\delta\\phi$, with a plus sign.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D03",
+    "title": "Conservation of the energy-momentum tensor",
+    "topic_section": "6.2",
+    "steps": [
+      "Premise: $(\\Box-m^2)\\phi=0$, $\\mathcal L=-\\frac12\\partial^\\alpha\\phi\\,\\partial_\\alpha\\phi-\\frac12 m^2\\phi^2$, $T_{\\mu\\nu}=\\partial_\\mu\\phi\\,\\partial_\\nu\\phi+\\eta_{\\mu\\nu}\\mathcal L$.",
+      "$\\partial^\\mu T_{\\mu\\nu}=\\Box\\phi\\,\\partial_\\nu\\phi+\\partial_\\mu\\phi\\,\\partial^\\mu\\partial_\\nu\\phi+\\partial_\\nu\\mathcal L$",
+      "$\\partial_\\nu\\mathcal L=-\\partial^\\alpha\\phi\\,\\partial_\\nu\\partial_\\alpha\\phi-m^2\\phi\\,\\partial_\\nu\\phi$",
+      "Adding, $\\partial^\\mu T_{\\mu\\nu}=(\\Box\\phi-m^2\\phi)\\,\\partial_\\nu\\phi$",
+      "On solutions of the field equation $\\partial^\\mu T_{\\mu\\nu}=0$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D04",
+    "title": "Conservation of the energy-momentum tensor",
+    "topic_section": "6.2",
+    "steps": [
+      "Premise: $(\\Box-m^2)\\phi=0$, $\\mathcal L=-\\frac12\\partial^\\alpha\\phi\\,\\partial_\\alpha\\phi-\\frac12 m^2\\phi^2$, $T_{\\mu\\nu}=\\partial_\\mu\\phi\\,\\partial_\\nu\\phi+\\eta_{\\mu\\nu}\\mathcal L$.",
+      "$\\partial^\\mu T_{\\mu\\nu}=\\Box\\phi\\,\\partial_\\nu\\phi+\\partial_\\mu\\phi\\,\\partial^\\mu\\partial_\\nu\\phi+\\partial_\\nu\\mathcal L$",
+      "$\\partial_\\nu\\mathcal L=-\\partial^\\alpha\\phi\\,\\partial_\\nu\\partial_\\alpha\\phi-\\frac12 m^2\\phi\\,\\partial_\\nu\\phi$",
+      "Adding, $\\partial^\\mu T_{\\mu\\nu}=(\\Box\\phi-\\frac12 m^2\\phi)\\,\\partial_\\nu\\phi$",
+      "On solutions of the field equation $\\partial^\\mu T_{\\mu\\nu}=0$"
+    ],
+    "is_correct": false,
+    "wrong_step": 3,
+    "error_type": "dropped factor",
+    "explanation": "$\\partial_\\nu(\\frac12 m^2\\phi^2)=m^2\\phi\\,\\partial_\\nu\\phi$; the factor 2 from differentiating $\\phi^2$ cancels the $\\frac12$.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D05",
+    "title": "Conserved current of two Klein-Gordon solutions",
+    "topic_section": "4",
+    "steps": [
+      "Premise: $u$ and $v$ both solve $(\\Box-m^2)f=0$ and $m$ is real.",
+      "$u^*(\\Box-m^2)v-v(\\Box-m^2)u^*=0$",
+      "The mass terms cancel and $u^*\\Box v-v\\,\\Box u^*=\\partial_\\mu(u^*\\partial^\\mu v-v\\,\\partial^\\mu u^*)$",
+      "Therefore $J^\\mu=u^*\\partial^\\mu v-v\\,\\partial^\\mu u^*$ satisfies $\\partial_\\mu J^\\mu=0$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D06",
+    "title": "Conserved current of two Klein-Gordon solutions",
+    "topic_section": "4",
+    "steps": [
+      "Premise: $u$ and $v$ both solve $(\\Box-m^2)f=0$ and $m$ is real.",
+      "$u^*(\\Box-m^2)v-v(\\Box-m^2)u^*=0$",
+      "The mass terms cancel and $u^*\\Box v-v\\,\\Box u^*=\\partial_\\mu(u^*\\partial^\\mu v+v\\,\\partial^\\mu u^*)$",
+      "Therefore $J^\\mu=u^*\\partial^\\mu v+v\\,\\partial^\\mu u^*$ satisfies $\\partial_\\mu J^\\mu=0$"
+    ],
+    "is_correct": false,
+    "wrong_step": 3,
+    "error_type": "sign",
+    "explanation": "With a plus sign the divergence contains $2\\,\\partial_\\mu u^*\\partial^\\mu v+u^*\\Box v+v\\Box u^*$; only the difference reproduces the left side.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D07",
+    "title": "Contraction of two gamma matrices",
+    "topic_section": "3.3",
+    "steps": [
+      "Premise: $\\gamma^\\mu\\gamma^\\nu+\\gamma^\\nu\\gamma^\\mu=-2\\eta^{\\mu\\nu}$ in four dimensions.",
+      "Contracting with $\\eta_{\\mu\\nu}$ gives $2\\gamma^\\mu\\gamma_\\mu=-2\\,\\eta_{\\mu\\nu}\\eta^{\\mu\\nu}$",
+      "$\\eta_{\\mu\\nu}\\eta^{\\mu\\nu}=4$",
+      "Hence $\\gamma^\\mu\\gamma_\\mu=-4$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D08",
+    "title": "The contraction gamma^mu gamma^nu gamma_mu",
+    "topic_section": "3.3",
+    "steps": [
+      "Premise: $\\gamma^\\mu\\gamma^\\nu+\\gamma^\\nu\\gamma^\\mu=-2\\eta^{\\mu\\nu}$ in four dimensions. Also $\\gamma^\\mu\\gamma_\\mu=-4$.",
+      "$\\gamma^\\mu\\gamma^\\nu\\gamma_\\mu=\\gamma^\\mu(-\\gamma_\\mu\\gamma^\\nu+2\\delta^\\nu_\\mu)$",
+      "$=-\\gamma^\\mu\\gamma_\\mu\\gamma^\\nu+2\\gamma^\\nu$",
+      "$=4\\gamma^\\nu+2\\gamma^\\nu=6\\gamma^\\nu$"
+    ],
+    "is_correct": false,
+    "wrong_step": 2,
+    "error_type": "sign",
+    "explanation": "The anticommutator gives $\\gamma^\\nu\\gamma_\\mu=-\\gamma_\\mu\\gamma^\\nu-2\\delta^\\nu_\\mu$; the result is $2\\gamma^\\nu$.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D09",
+    "title": "Klein-Gordon equation from the Dirac equation",
+    "topic_section": "4",
+    "steps": [
+      "Premise: $(-i\\gamma^\\mu\\partial_\\mu+m)\\psi=0$ and $\\{\\gamma^\\mu,\\gamma^\\nu\\}=-2\\eta^{\\mu\\nu}$.",
+      "Apply $(i\\gamma^\\nu\\partial_\\nu+m)$ from the left; the terms linear in $m$ cancel: $(\\gamma^\\nu\\gamma^\\mu\\partial_\\nu\\partial_\\mu+m^2)\\psi=0$",
+      "Since partial derivatives commute, $\\gamma^\\nu\\gamma^\\mu\\partial_\\nu\\partial_\\mu=\\frac12\\{\\gamma^\\nu,\\gamma^\\mu\\}\\partial_\\nu\\partial_\\mu=-\\Box$",
+      "Hence $(\\Box-m^2)\\psi=0$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D10",
+    "title": "Klein-Gordon equation from the Dirac equation",
+    "topic_section": "4",
+    "steps": [
+      "Premise: $(-i\\gamma^\\mu\\partial_\\mu+m)\\psi=0$ and $\\{\\gamma^\\mu,\\gamma^\\nu\\}=-2\\eta^{\\mu\\nu}$.",
+      "Apply $(i\\gamma^\\nu\\partial_\\nu+m)$ from the left; the terms linear in $m$ cancel: $(\\gamma^\\nu\\gamma^\\mu\\partial_\\nu\\partial_\\mu+m^2)\\psi=0$",
+      "Since partial derivatives commute, $\\gamma^\\nu\\gamma^\\mu\\partial_\\nu\\partial_\\mu=\\{\\gamma^\\nu,\\gamma^\\mu\\}\\partial_\\nu\\partial_\\mu=-2\\Box$",
+      "Hence $(2\\Box-m^2)\\psi=0$"
+    ],
+    "is_correct": false,
+    "wrong_step": 3,
+    "error_type": "dropped factor",
+    "explanation": "Symmetrizing introduces a factor $\\frac12$: the product equals half the anticommutator.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D11",
+    "title": "Compton formula",
+    "topic_section": "14.2",
+    "steps": [
+      "Premise: $p+k=p'+k'$, $p^2=p'^2=-m^2$, $k^2=k'^2=0$; electron initially at rest, photon energies $\\omega,\\omega'$, scattering angle $\\theta$.",
+      "Squaring $p'=p+k-k'$ gives $-m^2=-m^2+2p\\cdot(k-k')+(k-k')^2$",
+      "In the rest frame $p\\cdot k=-m\\omega$, $p\\cdot k'=-m\\omega'$, and $(k-k')^2=2\\omega\\omega'(1-\\cos\\theta)$",
+      "So $0=-2m(\\omega-\\omega')+2\\omega\\omega'(1-\\cos\\theta)$",
+      "Hence $\\frac1{\\omega'}-\\frac1\\omega=\\frac{1-\\cos\\theta}{m}$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D12",
+    "title": "Compton formula",
+    "topic_section": "14.2",
+    "steps": [
+      "Premise: $p+k=p'+k'$, $p^2=p'^2=-m^2$, $k^2=k'^2=0$; electron initially at rest, photon energies $\\omega,\\omega'$, scattering angle $\\theta$.",
+      "Squaring $p'=p+k-k'$ gives $-m^2=-m^2+2p\\cdot(k-k')+(k-k')^2$",
+      "In the rest frame $p\\cdot k=-m\\omega$, $p\\cdot k'=-m\\omega'$, and $(k-k')^2=-2\\omega\\omega'(1-\\cos\\theta)$",
+      "So $0=-2m(\\omega-\\omega')-2\\omega\\omega'(1-\\cos\\theta)$",
+      "Hence $\\frac1{\\omega'}-\\frac1\\omega=-\\frac{1-\\cos\\theta}{m}$"
+    ],
+    "is_correct": false,
+    "wrong_step": 3,
+    "error_type": "sign",
+    "explanation": "$(k-k')^2=-2k\\cdot k'$ and $k\\cdot k'=-\\omega\\omega'(1-\\cos\\theta)$ in this metric, so it is positive.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D13",
+    "title": "Total Thomson cross-section",
+    "topic_section": "14.2",
+    "steps": [
+      "Premise: for $\\omega\\ll m$, $\\frac{d\\sigma}{d\\cos\\theta}=\\frac{\\pi\\alpha^2}{m^2}(1+\\cos^2\\theta)$.",
+      "With $x=\\cos\\theta$, $\\int_{-1}^{1}(1+x^2)\\,dx=\\frac83$",
+      "Hence $\\sigma_{tot}=\\frac{8\\pi\\alpha^2}{3m^2}$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D14",
+    "title": "Total Thomson cross-section",
+    "topic_section": "14.2",
+    "steps": [
+      "Premise: for $\\omega\\ll m$, $\\frac{d\\sigma}{d\\cos\\theta}=\\frac{\\pi\\alpha^2}{m^2}(1+\\cos^2\\theta)$.",
+      "With $x=\\cos\\theta$, $\\int_{-1}^{1}(1+x^2)\\,dx=\\frac43$",
+      "Hence $\\sigma_{tot}=\\frac{4\\pi\\alpha^2}{3m^2}$"
+    ],
+    "is_correct": false,
+    "wrong_step": 2,
+    "error_type": "dropped factor",
+    "explanation": "The integral is $[x+x^3/3]_{-1}^{1}=2+2/3=8/3$; only half the range was counted.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D15",
+    "title": "Propagator identity behind the Ward identity",
+    "topic_section": "16.2.1",
+    "steps": [
+      "Premise: $S(p)=\\frac{1}{\\not p+m}$.",
+      "$\\not q=(\\not p+\\not q+m)-(\\not p+m)=S^{-1}(p+q)-S^{-1}(p)$",
+      "Therefore $S(p+q)\\,\\not q\\,S(p)=S(p)-S(p+q)$",
+      "For one vertex, summing both insertions: $S(p_1{+}q)\\gamma S(p_0{+}q)\\not qS(p_0)+S(p_1{+}q)\\not qS(p_1)\\gamma S(p_0)=S(p_1)\\gamma S(p_0)-S(p_1{+}q)\\gamma S(p_0{+}q)$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D16",
+    "title": "Propagator identity behind the Ward identity",
+    "topic_section": "16.2.1",
+    "steps": [
+      "Premise: $S(p)=\\frac{1}{\\not p+m}$.",
+      "$\\not q=(\\not p+\\not q+m)-(\\not p+m)=S^{-1}(p+q)-S^{-1}(p)$",
+      "Therefore $S(p+q)\\,\\not q\\,S(p)=S(p+q)-S(p)$",
+      "So inserting the vertex $\\not q$ into a fermion line replaces one propagator by the difference $S(p+q)-S(p)$"
+    ],
+    "is_correct": false,
+    "wrong_step": 3,
+    "error_type": "sign",
+    "explanation": "$S(p+q)[S^{-1}(p+q)-S^{-1}(p)]S(p)=S(p)-S(p+q)$.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D17",
+    "title": "Superficial degree of divergence",
+    "topic_section": "19.1",
+    "steps": [
+      "Premise: scalar theory in $d$ dimensions with $n_k$ vertices of valence $k$, $E$ external lines, $I$ internal lines, $V=\\sum_k n_k$, $2I+E=\\sum_k k\\,n_k$, and each loop contributes $d^dq$, each internal line $q^{-2}$.",
+      "The number of loops is $L=I-V+1$",
+      "So $D=dL-2I=(d-2)I-dV+d$",
+      "Using $I=\\frac12(\\sum_k k\\,n_k-E)$: $D=d-\\frac{d-2}{2}E+\\sum_k n_k\\left(k\\frac{d-2}{2}-d\\right)$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D18",
+    "title": "Superficial degree of divergence",
+    "topic_section": "19.1",
+    "steps": [
+      "Premise: scalar theory in $d$ dimensions with $n_k$ vertices of valence $k$, $E$ external lines, $I$ internal lines, $V=\\sum_k n_k$, $2I+E=\\sum_k k\\,n_k$, and each loop contributes $d^dq$, each internal line $q^{-2}$.",
+      "The number of loops is $L=I-V$",
+      "So $D=dL-2I=(d-2)I-dV$",
+      "Using $I=\\frac12(\\sum_k k\\,n_k-E)$: $D=-\\frac{d-2}{2}E+\\sum_k n_k\\left(k\\frac{d-2}{2}-d\\right)$"
+    ],
+    "is_correct": false,
+    "wrong_step": 2,
+    "error_type": "wrong assumption",
+    "explanation": "A connected diagram has $L=I-V+1$: one delta function only expresses overall momentum conservation.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D19",
+    "title": "Source equation from the effective action",
+    "topic_section": "22.1",
+    "steps": [
+      "Premise: $\\Gamma[\\Phi]=W[J]-\\int d^4y\\,J(y)\\Phi(y)$ with $\\Phi(y)=\\frac{\\delta W}{\\delta J(y)}$, and $J$ regarded as a functional of $\\Phi$.",
+      "$\\frac{\\delta\\Gamma}{\\delta\\Phi(x)}=\\int d^4y\\,\\frac{\\delta W}{\\delta J(y)}\\frac{\\delta J(y)}{\\delta\\Phi(x)}-\\int d^4y\\,\\frac{\\delta J(y)}{\\delta\\Phi(x)}\\Phi(y)-J(x)$",
+      "The first two terms cancel because $\\delta W/\\delta J=\\Phi$",
+      "Hence $\\frac{\\delta\\Gamma}{\\delta\\Phi(x)}=-J(x)$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D20",
+    "title": "Source equation from the effective action",
+    "topic_section": "22.1",
+    "steps": [
+      "Premise: $\\Gamma[\\Phi]=W[J]-\\int d^4y\\,J(y)\\Phi(y)$ with $\\Phi(y)=\\frac{\\delta W}{\\delta J(y)}$, and $J$ regarded as a functional of $\\Phi$.",
+      "$\\frac{\\delta\\Gamma}{\\delta\\Phi(x)}=\\int d^4y\\,\\frac{\\delta W}{\\delta J(y)}\\frac{\\delta J(y)}{\\delta\\Phi(x)}-\\int d^4y\\,\\frac{\\delta J(y)}{\\delta\\Phi(x)}\\Phi(y)+J(x)$",
+      "The first two terms cancel because $\\delta W/\\delta J=\\Phi$",
+      "Hence $\\frac{\\delta\\Gamma}{\\delta\\Phi(x)}=J(x)$"
+    ],
+    "is_correct": false,
+    "wrong_step": 2,
+    "error_type": "sign",
+    "explanation": "The product rule applies to $-\\int J\\Phi$, so both resulting terms carry a minus sign.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D21",
+    "title": "Running of the effective coupling",
+    "topic_section": "18.2.1",
+    "steps": [
+      "Premise: $\\alpha_{eff}(q^2)=\\frac{\\alpha}{1-\\Delta\\Pi(q^2)}$ and for $q^2\\gg m^2$, $\\Delta\\Pi=\\frac{\\alpha}{3\\pi}\\left[\\ln(q^2/m^2)-\\frac53\\right]$.",
+      "$\\frac{1}{\\alpha_{eff}}=\\frac1\\alpha-\\frac{1}{3\\pi}\\left[\\ln(q^2/m^2)-\\frac53\\right]$",
+      "$\\frac{d(1/\\alpha_{eff})}{d\\ln q^2}=-\\frac{1}{3\\pi}$",
+      "Hence $\\frac{d\\alpha_{eff}}{d\\ln q^2}=\\frac{\\alpha_{eff}^2}{3\\pi}>0$: the coupling grows at short distances"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D22",
+    "title": "Running of the effective coupling",
+    "topic_section": "18.2.1",
+    "steps": [
+      "Premise: $\\alpha_{eff}(q^2)=\\frac{\\alpha}{1-\\Delta\\Pi(q^2)}$ and for $q^2\\gg m^2$, $\\Delta\\Pi=\\frac{\\alpha}{3\\pi}\\left[\\ln(q^2/m^2)-\\frac53\\right]$.",
+      "$\\frac{1}{\\alpha_{eff}}=\\frac1\\alpha-\\frac{1}{3\\pi}\\left[\\ln(q^2/m^2)-\\frac53\\right]$",
+      "$\\frac{d(1/\\alpha_{eff})}{d\\ln q^2}=-\\frac{1}{3\\pi}$",
+      "Hence $\\frac{d\\alpha_{eff}}{d\\ln q^2}=-\\frac{\\alpha_{eff}^2}{3\\pi}<0$: the coupling weakens at short distances"
+    ],
+    "is_correct": false,
+    "wrong_step": 4,
+    "error_type": "sign",
+    "explanation": "$d(1/\\alpha)=-d\\alpha/\\alpha^2$, so the two minus signs cancel.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D23",
+    "title": "Klein-Gordon Green's function in momentum space",
+    "topic_section": "7.3",
+    "steps": [
+      "Premise: $(\\Box_x-m^2)G(x)=-\\delta^4(x)$ and $G(x)=\\int\\frac{d^4k}{(2\\pi)^4}e^{ik\\cdot x}\\tilde G(k)$, with $k^2=-(k^0)^2+|\\vec k|^2$.",
+      "$\\delta^4(x)=\\int\\frac{d^4k}{(2\\pi)^4}e^{ik\\cdot x}$",
+      "$\\Box e^{ik\\cdot x}=-k^2e^{ik\\cdot x}$, so $(-k^2-m^2)\\tilde G=-1$",
+      "Hence $\\tilde G=\\frac{1}{k^2+m^2}=\\frac{1}{\\omega_k^2-(k^0)^2}$ with $\\omega_k^2=|\\vec k|^2+m^2$"
+    ],
+    "is_correct": true,
+    "wrong_step": null,
+    "error_type": null,
+    "explanation": "",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D24",
+    "title": "Klein-Gordon Green's function in momentum space",
+    "topic_section": "7.3",
+    "steps": [
+      "Premise: $(\\Box_x-m^2)G(x)=-\\delta^4(x)$ and $G(x)=\\int\\frac{d^4k}{(2\\pi)^4}e^{ik\\cdot x}\\tilde G(k)$, with $k^2=-(k^0)^2+|\\vec k|^2$.",
+      "$\\delta^4(x)=\\int\\frac{d^4k}{(2\\pi)^4}e^{ik\\cdot x}$",
+      "$\\Box e^{ik\\cdot x}=k^2e^{ik\\cdot x}$, so $(k^2-m^2)\\tilde G=-1$",
+      "Hence $\\tilde G=\\frac{1}{m^2-k^2}$"
+    ],
+    "is_correct": false,
+    "wrong_step": 3,
+    "error_type": "sign",
+    "explanation": "Each derivative brings down $ik_\\mu$, and $i^2=-1$.",
+    "status": "ai-reviewed"
+  },
+  {
+    "id": "D25",
+    "title": "Gauge invariance of a massive vector action",
+    "topic_section": "7.1",
+    "steps": [
+      "Premise: $F_{\\mu\\nu}=\\partial_\\mu A_\\nu-\\partial_\\nu A_\\mu$, $S=\\int d^4x\\,[-\\frac14F_{\\mu\\nu}F^{\\mu\\nu}-\\frac12m^2A_\\mu A^\\mu]$, and $A_\\mu\\to A_\\mu+\\partial_\\mu\\lambda$.",
+      "$F_{\\mu\\nu}\\to F_{\\mu\\nu}+\\partial_\\mu\\partial_\\nu\\lambda-\\partial_\\nu\\partial_\\mu\\lambda=F_{\\mu\\nu}$",
+      "So the kinetic term $-\\frac14F_{\\mu\\nu}F^{\\mu\\nu}$ is invariant",
+      "The mass term $-\\frac12m^2A_\\mu A^\\mu$ is also invariant because partial derivatives commute",
+      "Hence the massive action is gauge invariant"
+    ],
+    "is_correct": false,
+    "wrong_step": 4,
+    "error_type": "wrong assumption",
+    "explanation": "$A_\\mu A^\\mu$ changes by $2A^\\mu\\partial_\\mu\\lambda+\\partial_\\mu\\lambda\\,\\partial^\\mu\\lambda$; commuting derivatives do not remove this.",
+    "status": "ai-reviewed"
+  }
+]

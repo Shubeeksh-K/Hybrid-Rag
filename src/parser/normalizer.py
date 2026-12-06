@@ -87,13 +87,16 @@ _LEX = re.compile(r"\\[A-Za-z]+|\\.|[{}^_'\[\]]|[A-Za-z]|\d+(?:\.\d+)?|\S")
 # --- AST ---------------------------------------------------------------------
 @dataclass
 class Atom:
+    """One mathematical symbol with its subscripts, superscripts and an optional argument, e.g. `PARTIAL[mu](PHI)`."""
     name: str
     sub: list[str] = field(default_factory=list)
     sup: list[str] = field(default_factory=list)
     arg: "Atom | None" = None
 
     def render(self, generic: bool = False) -> str:
+        """Write the symbol as a token. With `generic=True`, index names are replaced by `_` so `\\partial_\\mu` and `\\partial_\\nu` match."""
         def idx(items):
+            """Join index names, replacing relabelable ones by `_` in the generic form."""
             if not generic:
                 return ",".join(items)
             return ",".join("_" if _is_index(i) else i for i in items)
@@ -137,10 +140,12 @@ def _strip_args(s: str, cmds: set[str]) -> str:
 
 # --- parser ------------------------------------------------------------------
 class _Parser:
+    """A small recursive reader that turns LaTeX tokens into symbols."""
     def __init__(self, toks: list[str]):
         self.t, self.i = toks, 0
 
     def peek(self):
+        """The next token without consuming it (None at the end)."""
         return self.t[self.i] if self.i < len(self.t) else None
 
     def group_tokens(self) -> list[str]:
@@ -162,6 +167,7 @@ class _Parser:
         return [tok]
 
     def script_names(self, toks: list[str]) -> list[str]:
+        """Names of the symbols inside a subscript or superscript."""
         names, sign = [], ""
         for tk in toks:
             if tk in "+-" and len(tk) == 1:
@@ -180,6 +186,7 @@ class _Parser:
         return names
 
     def parse(self, stop_at_close: bool = False) -> list[Atom]:
+        """Read tokens into a list of atoms; stops at a closing brace if asked."""
         atoms: list[Atom] = []
         while (tk := self.peek()) is not None:
             if tk == "}" and stop_at_close:
@@ -203,6 +210,7 @@ class _Parser:
         return atoms
 
     def command(self, cmd: str) -> list[Atom]:
+        """Handle one LaTeX command: fonts, accents, fractions, square roots, Greek letters and so on."""
         if cmd in FONTS or cmd in ACCENTS:
             inner = _Parser(self.group_tokens()).parse()
             if not inner:
@@ -305,6 +313,7 @@ def fill_block_symbols(doc) -> None:
 
 if __name__ == "__main__":
     from pathlib import Path
+
     from .schema import Document
     p = Path(__file__).resolve().parents[2] / "data/processed/date_qft.json"
     d = Document.load(p)

@@ -1,0 +1,916 @@
+[
+  {
+    "id": "T01",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why can't we just impose the usual position-momentum commutator on all four spacetime components and call that relativistic quantum mechanics?",
+    "gold_blocks": [
+      "1.3:b5",
+      "1.3:b6",
+      "1.3:b7",
+      "1.3:b8"
+    ],
+    "gold_sections": [
+      "1.3"
+    ],
+    "status": "ai-written",
+    "reference": "Doing so forces negative-norm or unbounded-below energy spectra, so a manifestly Lorentz covariant set of quantum conditions cannot be realized on a Hilbert space."
+  },
+  {
+    "id": "T02",
+    "type": "plain",
+    "style": "plain",
+    "query": "In simple words, what is a quantum field supposed to be for?",
+    "gold_blocks": [
+      "1.3:b11",
+      "1.3:b12"
+    ],
+    "gold_sections": [
+      "1.3"
+    ],
+    "status": "ai-written",
+    "reference": "A quantum field is a way of holding or supplying an arbitrary number of quanta, with interactions being exchanges of energy, momentum and charges in units of those quanta."
+  },
+  {
+    "id": "T03",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why can't the mirror-reflection operator be the kind that complex-conjugates numbers?",
+    "gold_blocks": [
+      "2.4:b10"
+    ],
+    "gold_sections": [
+      "2.4"
+    ],
+    "status": "ai-written",
+    "reference": "If parity were anti-linear it would anticommute with the energy, giving a negative-energy state for every positive-energy one, contradicting the energy being bounded below."
+  },
+  {
+    "id": "T04",
+    "type": "plain",
+    "style": "plain",
+    "query": "How can the massless spin-one field condition end up looking like electromagnetism with its gauge freedom?",
+    "gold_blocks": [
+      "3.2:b5",
+      "3.2:b6",
+      "3.2:b7"
+    ],
+    "gold_sections": [
+      "3.2"
+    ],
+    "status": "ai-written",
+    "reference": "For zero mass the Casimir conditions allow redefining the field by a gradient, and the resulting equation is the source-free Maxwell equation including invariance under adding a gradient."
+  },
+  {
+    "id": "T05",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why does making wave equations unitary force antiparticles on us?",
+    "gold_blocks": [
+      "4:b62"
+    ],
+    "gold_sections": [
+      "4"
+    ],
+    "status": "ai-written",
+    "reference": "The space of field solutions contains both positive and negative frequency solutions, each giving a unitary irreducible representation, so antiparticles appear automatically."
+  },
+  {
+    "id": "T06",
+    "type": "plain",
+    "style": "plain",
+    "query": "How many genuinely different sets of Dirac matrices are there in four dimensions?",
+    "gold_blocks": [
+      "5.1:b5"
+    ],
+    "gold_sections": [
+      "5.1"
+    ],
+    "status": "ai-written",
+    "reference": "Up to unitary equivalence there is only one non-trivial representation of the Clifford group, and it is four dimensional."
+  },
+  {
+    "id": "T07",
+    "type": "plain",
+    "style": "plain",
+    "query": "What should I do if the surface term left over after varying the action does not go away on its own?",
+    "gold_blocks": [
+      "6.1:b4"
+    ],
+    "gold_sections": [
+      "6.1"
+    ],
+    "status": "ai-written",
+    "reference": "The variational principle needs the boundary contribution to vanish, so one must add an extra surface action when it does not."
+  },
+  {
+    "id": "T08",
+    "type": "plain",
+    "style": "plain",
+    "query": "A photon field seems to have four components, so why do only two of them actually behave like independent oscillators?",
+    "gold_blocks": [
+      "7.1:b16",
+      "7.1:b19",
+      "7.1:b20"
+    ],
+    "gold_sections": [
+      "7.1"
+    ],
+    "status": "ai-written",
+    "reference": "The field equations project onto the two polarizations transverse to the momentum; the longitudinal and time components drop out, leaving two oscillators per momentum."
+  },
+  {
+    "id": "T09",
+    "type": "plain",
+    "style": "plain",
+    "query": "Which choice of going around the poles gives a response that is not causal, and why is that a problem for a classical field?",
+    "gold_blocks": [
+      "7.3:b19"
+    ],
+    "gold_sections": [
+      "7.3"
+    ],
+    "status": "ai-written",
+    "reference": "The Feynman prescription does not give a real, causal response, so it cannot describe an observable classical field reacting to a source."
+  },
+  {
+    "id": "T10",
+    "type": "plain",
+    "style": "plain",
+    "query": "If I make the expansion coefficients of a field into operators, why isn't it enough that the mode functions transform correctly?",
+    "gold_blocks": [
+      "8.1:b4",
+      "8.1:b5",
+      "8.1:b6"
+    ],
+    "gold_sections": [
+      "8.1"
+    ],
+    "status": "ai-written",
+    "reference": "Invariant operator coefficients would spoil covariance, so the creation and annihilation operators must themselves transform so as to move the group action onto the mode functions."
+  },
+  {
+    "id": "T11",
+    "type": "plain",
+    "style": "plain",
+    "query": "What goes wrong with particle statistics if I try to quantize a spin-zero field with anticommutators?",
+    "gold_blocks": [
+      "8.4:b17",
+      "8.4:b18"
+    ],
+    "gold_sections": [
+      "8.4"
+    ],
+    "status": "ai-written",
+    "reference": "The scalar field then cannot vanish at spacelike separation; causality requires the commutator together with equal magnitude weights for positive and negative frequency parts."
+  },
+  {
+    "id": "T12",
+    "type": "plain",
+    "style": "plain",
+    "query": "Can a squeezed vacuum-like state still be an eigenstate of the lowering operator?",
+    "gold_blocks": [
+      "9.3.1:b11",
+      "9.3.1:b12"
+    ],
+    "gold_sections": [
+      "9.3.1"
+    ],
+    "status": "ai-written",
+    "reference": "No. Only when the squeezing parameter is zero is the state an eigenstate of the annihilation operator, which is the usual coherent state."
+  },
+  {
+    "id": "T13",
+    "type": "plain",
+    "style": "plain",
+    "query": "When can I be sure that the scattering operator conserves probability?",
+    "gold_blocks": [
+      "10.1:b24",
+      "10.1:b25",
+      "10.1:b36"
+    ],
+    "gold_sections": [
+      "10.1"
+    ],
+    "status": "ai-written",
+    "reference": "The S operator is unitary when asymptotic completeness holds, even though the Moller operators themselves need not be unitary."
+  },
+  {
+    "id": "T14",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why must the field strength renormalization constant come out smaller than one?",
+    "gold_blocks": [
+      "10.3:b23",
+      "10.3:b24",
+      "10.3:b26"
+    ],
+    "gold_sections": [
+      "10.3"
+    ],
+    "status": "ai-written",
+    "reference": "The spectral decomposition gives one equals Z plus a positive integral over multiparticle states, because free fields create only one-particle states while the interacting field also creates multiparticle ones."
+  },
+  {
+    "id": "T15",
+    "type": "plain",
+    "style": "plain",
+    "query": "How do I get rid of the disconnected vacuum junk when computing correlation functions perturbatively?",
+    "gold_blocks": [
+      "11:b45",
+      "11:b46"
+    ],
+    "gold_sections": [
+      "11"
+    ],
+    "status": "ai-written",
+    "reference": "The n-point function is a ratio: the time-ordered product with the interaction exponential divided by the vacuum expectation of that exponential alone."
+  },
+  {
+    "id": "T16",
+    "type": "plain",
+    "style": "plain",
+    "query": "Do I need to treat the incoming particle's speed specially when turning a transition probability into something an experiment measures?",
+    "gold_blocks": [
+      "11.2:b8",
+      "11.2:b9",
+      "11.2:b10"
+    ],
+    "gold_sections": [
+      "11.2"
+    ],
+    "status": "ai-written",
+    "reference": "One divides by the incident flux, built from the projectile speed in the frame where the target is at rest, after which all factors of volume and time cancel."
+  },
+  {
+    "id": "T17",
+    "type": "plain",
+    "style": "plain",
+    "query": "Does exchanging a heavy spin-zero particle pull two fermions together or push them apart?",
+    "gold_blocks": [
+      "13:b23",
+      "13:b32"
+    ],
+    "gold_sections": [
+      "13"
+    ],
+    "status": "ai-written",
+    "reference": "The Yukawa potential from scalar exchange is always attractive."
+  },
+  {
+    "id": "T18",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why do two electrons repel but gravity always attracts, from the exchange-particle point of view?",
+    "gold_blocks": [
+      "13:b47",
+      "13:b50"
+    ],
+    "gold_sections": [
+      "13"
+    ],
+    "status": "ai-written",
+    "reference": "Photon exchange brings one factor of the time component of the metric, giving repulsion between like charges, while helicity-two exchange brings two factors so the sign does not flip and gravity attracts."
+  },
+  {
+    "id": "T19",
+    "type": "plain",
+    "style": "plain",
+    "query": "How would I use pair-production rates to learn something about the mass of a heavier lepton?",
+    "gold_blocks": [
+      "14.1:b40"
+    ],
+    "gold_sections": [
+      "14.1"
+    ],
+    "status": "ai-written",
+    "reference": "By comparing production cross-sections for two different final states at controlled centre-of-mass energy and taking their ratio, one can bound the heavier lepton mass."
+  },
+  {
+    "id": "T20",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why does the total rate for an electron and positron turning into two photons blow up if I ignore the electron mass?",
+    "gold_blocks": [
+      "14.3:b16"
+    ],
+    "gold_sections": [
+      "14.3"
+    ],
+    "status": "ai-written",
+    "reference": "The integral diverges in the forward direction; this is an artifact of setting the mass to zero in the integrand."
+  },
+  {
+    "id": "T21",
+    "type": "plain",
+    "style": "plain",
+    "query": "If I shoot a beam into a slab of material, how do I turn a cross-section into a chance of being scattered?",
+    "gold_blocks": [
+      "15:b12",
+      "15:b13",
+      "15:b14"
+    ],
+    "gold_sections": [
+      "15"
+    ],
+    "status": "ai-written",
+    "reference": "The probability is the number of target particles per unit area, equal to number density times thickness, multiplied by the cross-section."
+  },
+  {
+    "id": "T22",
+    "type": "plain",
+    "style": "plain",
+    "query": "How are the total reaction rate and the forward direction amplitude connected by conservation of probability?",
+    "gold_blocks": [
+      "15:b19",
+      "15:b24",
+      "15:b26",
+      "15:b27"
+    ],
+    "gold_sections": [
+      "15"
+    ],
+    "status": "ai-written",
+    "reference": "Unitarity gives the optical theorem: the total inclusive cross-section is proportional to the imaginary part of the forward scattering amplitude."
+  },
+  {
+    "id": "T23",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why is it that the mass you measure differs from the one written in the Lagrangian once an electron interacts with its own field?",
+    "gold_blocks": [
+      "16.1:b8",
+      "16.1:b11"
+    ],
+    "gold_sections": [
+      "16.1"
+    ],
+    "status": "ai-written",
+    "reference": "Self-energy corrections move the pole of the exact propagator, so the physical mass differs from the parameter by a shift equal to minus the self-energy evaluated on shell."
+  },
+  {
+    "id": "T24",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why do experimenters never actually see the infinite negative correction that soft photons produce?",
+    "gold_blocks": [
+      "18.1:b15",
+      "18.1:b16",
+      "18.1:b17",
+      "18.1:b18"
+    ],
+    "gold_sections": [
+      "18.1"
+    ],
+    "status": "ai-written",
+    "reference": "Detectors cannot separate an electron from one accompanied by very soft photons, so the measured rate adds the virtual correction and soft emission, whose infrared divergences cancel."
+  },
+  {
+    "id": "T25",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why does the electric force effectively get stronger when you probe closer to a charge?",
+    "gold_blocks": [
+      "18.2.1:b11"
+    ],
+    "gold_sections": [
+      "18.2.1"
+    ],
+    "status": "ai-written",
+    "reference": "Vacuum polarization screens the charge, so the effective coupling grows at shorter distances where less screening is seen."
+  },
+  {
+    "id": "T26",
+    "type": "plain",
+    "style": "plain",
+    "query": "What are the extra terms added to the Lagrangian to soak up infinities, and is the split arbitrary?",
+    "gold_blocks": [
+      "18.3:b9",
+      "18.3:b12",
+      "18.3:b13"
+    ],
+    "gold_sections": [
+      "18.3"
+    ],
+    "status": "ai-written",
+    "reference": "They are counter terms with adjustable coefficients; rewriting the bare Lagrangian this way is arbitrary until renormalization conditions are imposed."
+  },
+  {
+    "id": "T27",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why do the usual on-shell conditions stop working when the particle has no mass?",
+    "gold_blocks": [
+      "19.3:b3",
+      "19.3:b9"
+    ],
+    "gold_sections": [
+      "19.3"
+    ],
+    "status": "ai-written",
+    "reference": "As the mass goes to zero the derivative of the self-energy at zero momentum is ill-defined, so the counter term coefficients cannot be fixed that way."
+  },
+  {
+    "id": "T28",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why does the weight for each path involve the classical action divided by Planck's constant?",
+    "gold_blocks": [
+      "20.1:b3"
+    ],
+    "gold_sections": [
+      "20.1"
+    ],
+    "status": "ai-written",
+    "reference": "To recover classical mechanics as Planck's constant goes to zero, the phase must let a single classical path dominate, which the action over h-bar does."
+  },
+  {
+    "id": "T29",
+    "type": "plain",
+    "style": "plain",
+    "query": "What happens to the leftover one-point function and how do we force it to vanish?",
+    "gold_blocks": [
+      "21.1:b4",
+      "21.1:b10",
+      "21.1:b12"
+    ],
+    "gold_sections": [
+      "21.1"
+    ],
+    "status": "ai-written",
+    "reference": "A linear counter term is added to the interaction and its coefficient fixed so that the vacuum expectation value of the field is zero."
+  },
+  {
+    "id": "T30",
+    "type": "plain",
+    "style": "plain",
+    "query": "What is the trick of splitting a field into a fixed classical part plus a fluctuating part good for?",
+    "gold_blocks": [
+      "22.3:b1",
+      "22.3:b8",
+      "22.3:b20"
+    ],
+    "gold_sections": [
+      "22.3"
+    ],
+    "status": "ai-written",
+    "reference": "The background field method gives an alternative way to compute the effective action, and it simplifies gauge theories enormously."
+  },
+  {
+    "id": "T31",
+    "type": "formal",
+    "style": "formal",
+    "query": "How do the Galilean and Poincare Lie algebras differ, and what is the central extension?",
+    "gold_blocks": [
+      "1.2:b2",
+      "1.2:b3"
+    ],
+    "gold_sections": [
+      "1.2"
+    ],
+    "status": "ai-written",
+    "reference": "Both have ten generators and nearly the same algebra, but the Galilean one has a central extension given by the mass, and its boosts commute among themselves."
+  },
+  {
+    "id": "T32",
+    "type": "formal",
+    "style": "formal",
+    "query": "P^{\\mu}\\Psi \\to -\\Box\\Psi: how does irreducibility of the trivial Lorentz representation give the Klein-Gordon equation?",
+    "gold_blocks": [
+      "3.1:b14"
+    ],
+    "gold_sections": [
+      "3.1"
+    ],
+    "status": "ai-written",
+    "reference": "With the trivial representation W squared vanishes and P squared equals minus the box operator, so fixing P squared yields (Box - m^2)Psi = 0."
+  },
+  {
+    "id": "T33",
+    "type": "formal",
+    "style": "formal",
+    "query": "Action of time reversal on massive one-particle states and the phase factor",
+    "gold_blocks": [
+      "2.4:b33",
+      "2.4:b35",
+      "2.4:b36",
+      "2.4:b38"
+    ],
+    "gold_sections": [
+      "2.4"
+    ],
+    "status": "ai-written",
+    "reference": "Time reversal maps a state with spin projection sigma and momentum k to the reversed momentum and minus sigma, with an alternating phase (-1)^(j - sigma)."
+  },
+  {
+    "id": "T34",
+    "type": "formal",
+    "style": "formal",
+    "query": "Conserved current and positive definite inner product for solutions of the Dirac equation",
+    "gold_blocks": [
+      "4:b38",
+      "4:b39"
+    ],
+    "gold_sections": [
+      "4"
+    ],
+    "status": "ai-written",
+    "reference": "The current is proportional to Psi-bar gamma^mu Psi, and the inner product is the spatial integral of Psi-dagger Psi, which is non-negative."
+  },
+  {
+    "id": "T35",
+    "type": "formal",
+    "style": "formal",
+    "query": "(\\gamma^{\\mu})^* = -B\\gamma^{\\mu}B^{-1}, (\\gamma^{\\mu})^T = -C\\gamma^{\\mu}C^{-1}",
+    "gold_blocks": [
+      "5.1:b6"
+    ],
+    "gold_sections": [
+      "5.1"
+    ],
+    "status": "ai-written",
+    "reference": "These are the similarity relations defining the B, C and D matrices relating gamma matrices to their conjugate, transpose and adjoint."
+  },
+  {
+    "id": "T36",
+    "type": "formal",
+    "style": "formal",
+    "query": "\\delta J^{\\mu} := \\frac{\\delta L}{\\delta X_{,\\mu}}\\delta X - \\partial_{\\mu}\\Lambda^{\\mu}",
+    "gold_blocks": [
+      "6.1:b13"
+    ],
+    "gold_sections": [
+      "6.1"
+    ],
+    "status": "ai-written",
+    "reference": "This is the Noether current, conserved when the field satisfies its equation of motion."
+  },
+  {
+    "id": "T37",
+    "type": "formal",
+    "style": "formal",
+    "query": "Transverse polarization projector for the Maxwell field",
+    "gold_blocks": [
+      "7.1:b8",
+      "7.1:b9"
+    ],
+    "gold_sections": [
+      "7.1"
+    ],
+    "status": "ai-written",
+    "reference": "The transverse polarization is obtained with the projector delta_i^j - k_i k^j / k^2, leaving two independent polarizations."
+  },
+  {
+    "id": "T38",
+    "type": "formal",
+    "style": "formal",
+    "query": "Explicit position-space retarded, advanced and Feynman Green's functions with Bessel functions",
+    "gold_blocks": [
+      "7.3:b21",
+      "7.3:b22"
+    ],
+    "gold_sections": [
+      "7.3"
+    ],
+    "status": "ai-written",
+    "reference": "The retarded and advanced functions have a delta function on the light cone plus a Bessel J1 term inside the cone, with theta functions in time."
+  },
+  {
+    "id": "T39",
+    "type": "formal",
+    "style": "formal",
+    "query": "\\Delta_+(x^2>0) = K_1(m\\sqrt{x^2}) non-vanishing outside the light cone",
+    "gold_blocks": [
+      "8.4:b14",
+      "8.4:b15"
+    ],
+    "gold_sections": [
+      "8.4"
+    ],
+    "status": "ai-written",
+    "reference": "The function Delta_+ for spacelike separation is given by a modified Bessel function of the second kind and is non-zero."
+  },
+  {
+    "id": "T40",
+    "type": "formal",
+    "style": "formal",
+    "query": "Displacement and squeezing operators for a harmonic oscillator",
+    "gold_blocks": [
+      "9.3.1:b5",
+      "9.3.1:b7",
+      "9.3.1:b9"
+    ],
+    "gold_sections": [
+      "9.3.1"
+    ],
+    "status": "ai-written",
+    "reference": "D(alpha) = exp(alpha a-dagger - alpha* a) and S(epsilon) = exp((epsilon* a^2 - epsilon a-dagger^2)/2); acting on the vacuum they give squeezed coherent states."
+  },
+  {
+    "id": "T41",
+    "type": "formal",
+    "style": "formal",
+    "query": "Definition of the Moller operators and the S operator",
+    "gold_blocks": [
+      "10.1:b18",
+      "10.1:b19",
+      "10.1:b22"
+    ],
+    "gold_sections": [
+      "10.1"
+    ],
+    "status": "ai-written",
+    "reference": "The Moller operators are the limits of U(-t)U_0(t) as t goes to minus or plus infinity, and S is the adjoint of Omega_- times Omega_+."
+  },
+  {
+    "id": "T42",
+    "type": "formal",
+    "style": "formal",
+    "query": "\\Phi_{out}(x) = S^{-1}\\Phi_{in}(x)S",
+    "gold_blocks": [
+      "10.4:b5",
+      "10.4:b12"
+    ],
+    "gold_sections": [
+      "10.4"
+    ],
+    "status": "ai-written",
+    "reference": "The out field is related to the in field by conjugation with the S operator, proved using completeness of the in-basis."
+  },
+  {
+    "id": "T43",
+    "type": "formal",
+    "style": "formal",
+    "query": "Dyson series solution for U(t,t') as a time-ordered exponential",
+    "gold_blocks": [
+      "11:b18",
+      "11:b19"
+    ],
+    "gold_sections": [
+      "11"
+    ],
+    "status": "ai-written",
+    "reference": "U(t,t') is the time-ordered exponential of minus i times the integral of the interaction Hamiltonian built from in fields."
+  },
+  {
+    "id": "T44",
+    "type": "formal",
+    "style": "formal",
+    "query": "Lorentz invariant phase space volume and differential cross-section for 2 to n scattering",
+    "gold_blocks": [
+      "11.2:b6",
+      "11.2:b7"
+    ],
+    "gold_sections": [
+      "11.2"
+    ],
+    "status": "ai-written",
+    "reference": "The cross-section is the squared amplitude with momentum conservation, divided by the flux, times the Lorentz invariant phase space measure of the final particles."
+  },
+  {
+    "id": "T45",
+    "type": "formal",
+    "style": "formal",
+    "query": "Gauge fixing term and the photon propagator in the Feynman rules",
+    "gold_blocks": [
+      "12:b4",
+      "12:b5"
+    ],
+    "gold_sections": [
+      "12"
+    ],
+    "status": "ai-written",
+    "reference": "Adding -(1/2)(div A)^2 removes the non-invertible part of the Maxwell operator so that a photon propagator exists."
+  },
+  {
+    "id": "T46",
+    "type": "formal",
+    "style": "formal",
+    "query": "Tr(\\gamma^{\\mu}\\gamma^{\\nu}\\gamma^{\\alpha}\\gamma^{\\beta}) trace identities",
+    "gold_blocks": [
+      "14.1:b15"
+    ],
+    "gold_sections": [
+      "14.1"
+    ],
+    "status": "ai-written",
+    "reference": "The trace of the identity is 4, of two gammas is -4 eta, and of four gammas is 4 times the alternating sum of products of two etas."
+  },
+  {
+    "id": "T47",
+    "type": "formal",
+    "style": "formal",
+    "query": "d\\sigma/d\\Omega_{cm} for e^+e^- \\to \\mu^+\\mu^- unpolarized",
+    "gold_blocks": [
+      "14.1:b37",
+      "14.1:b38"
+    ],
+    "gold_sections": [
+      "14.1"
+    ],
+    "status": "ai-written",
+    "reference": "It is alpha^2/(4 E_cm^2) times sqrt(1 - m_mu^2/E^2) times (1 + m^2/E^2) + (1 - m^2/E^2) cos^2 theta."
+  },
+  {
+    "id": "T48",
+    "type": "formal",
+    "style": "formal",
+    "query": "Differential cross-section for pair annihilation into two photons in the centre of mass frame",
+    "gold_blocks": [
+      "14.3:b10",
+      "14.3:b11",
+      "14.3:b13"
+    ],
+    "gold_sections": [
+      "14.3"
+    ],
+    "status": "ai-written",
+    "reference": "It is alpha^2/s times E/|p| times a bracket in E, p and cos theta, reducing at high energy to (alpha^2/s)(1+cos^2)/sin^2."
+  },
+  {
+    "id": "T49",
+    "type": "formal",
+    "style": "formal",
+    "query": "Full fermion propagator as a geometric series of 1PI self-energy insertions",
+    "gold_blocks": [
+      "16.1:b2",
+      "16.1:b4"
+    ],
+    "gold_sections": [
+      "16.1"
+    ],
+    "status": "ai-written",
+    "reference": "The exact two-point function is the free propagator plus repeated 1PI blobs joined by free propagators, which sums to the inverse of the free inverse propagator minus the self-energy."
+  },
+  {
+    "id": "T50",
+    "type": "formal",
+    "style": "formal",
+    "query": "Gordon identity and the form factors F_1(q^2), F_2(q^2)",
+    "gold_blocks": [
+      "16.3:b12",
+      "16.3:b16",
+      "16.3:b17"
+    ],
+    "gold_sections": [
+      "16.3"
+    ],
+    "status": "ai-written",
+    "reference": "Using the Gordon identity the on-shell vertex becomes gamma^mu F_1 plus i sigma^{mu nu} q_nu F_2 / 2m."
+  },
+  {
+    "id": "T51",
+    "type": "formal",
+    "style": "formal",
+    "query": "Pauli-Villars regularization of the one-loop fermion self energy",
+    "gold_blocks": [
+      "17.1:b8",
+      "17.1:b9",
+      "17.1:b15"
+    ],
+    "gold_sections": [
+      "17.1"
+    ],
+    "status": "ai-written",
+    "reference": "The photon propagator is subtracted with a heavy mass Lambda, giving a self-energy logarithmic in Lambda^2."
+  },
+  {
+    "id": "T52",
+    "type": "formal",
+    "style": "formal",
+    "query": "Sudakov double logarithm in the soft bremsstrahlung cross-section",
+    "gold_blocks": [
+      "17.4:b39",
+      "17.4:b40"
+    ],
+    "gold_sections": [
+      "17.4"
+    ],
+    "status": "ai-written",
+    "reference": "With a small photon mass the soft emission rate is alpha/pi times ln(q^2/mu^2) ln(q^2/m^2) times the elastic cross-section."
+  },
+  {
+    "id": "T53",
+    "type": "formal",
+    "style": "formal",
+    "query": "\\Delta E = -\\alpha^5 m / 30\\pi Lamb shift from vacuum polarization",
+    "gold_blocks": [
+      "18.2.1:b7",
+      "18.2.1:b8"
+    ],
+    "gold_sections": [
+      "18.2.1"
+    ],
+    "status": "ai-written",
+    "reference": "The vacuum polarization correction to the Coulomb potential gives an energy shift of about -1.1e-7 eV, part of the Lamb shift."
+  },
+  {
+    "id": "T54",
+    "type": "formal",
+    "style": "formal",
+    "query": "On-shell renormalization conditions imposed on the exact propagator and vertex functions",
+    "gold_blocks": [
+      "19:b5",
+      "19:b6",
+      "19:b7",
+      "19:b8"
+    ],
+    "gold_sections": [
+      "19"
+    ],
+    "status": "ai-written",
+    "reference": "The exact propagator has its pole at the physical mass with unit residue, and the couplings equal amputated vertex functions at chosen momenta."
+  },
+  {
+    "id": "T55",
+    "type": "formal",
+    "style": "formal",
+    "query": "\\beta(\\alpha) = -\\frac{3}{2}\\alpha^2 for (\\Phi^3)_6 and asymptotic freedom",
+    "gold_blocks": [
+      "19.3:b33",
+      "19.3:b36",
+      "19.3:b37"
+    ],
+    "gold_sections": [
+      "19.3"
+    ],
+    "status": "ai-written",
+    "reference": "The one-loop beta function is negative, so the coupling decreases at high scales: the theory is asymptotically free."
+  },
+  {
+    "id": "T56",
+    "type": "formal",
+    "style": "formal",
+    "query": "Minimal subtraction and modified minimal subtraction schemes",
+    "gold_blocks": [
+      "19.3:b5",
+      "19.3:b6"
+    ],
+    "gold_sections": [
+      "19.3"
+    ],
+    "status": "ai-written",
+    "reference": "MS defines counter terms by removing only the poles in epsilon; MS-bar does the same with a rescaled mu."
+  },
+  {
+    "id": "T57",
+    "type": "formal",
+    "style": "formal",
+    "query": "Recursion relation for the determinant of the tridiagonal matrix in the harmonic oscillator path integral",
+    "gold_blocks": [
+      "20.5:b17",
+      "20.5:b18"
+    ],
+    "gold_sections": [
+      "20.5"
+    ],
+    "status": "ai-written",
+    "reference": "The determinant obeys D_n = a D_{n-1} - b^2 D_{n-2} with D_0 = 1 and D_1 = a."
+  },
+  {
+    "id": "T58",
+    "type": "formal",
+    "style": "formal",
+    "query": "\\langle 0|0\\rangle_J = \\exp\\frac{i}{2\\hbar}\\int J G J for the forced harmonic oscillator",
+    "gold_blocks": [
+      "20.6:b19",
+      "20.6:b22"
+    ],
+    "gold_sections": [
+      "20.6"
+    ],
+    "status": "ai-written",
+    "reference": "The vacuum amplitude with a source is the exponential of i/(2 hbar) times the double integral of J G J, obtained without evaluating the path integral."
+  },
+  {
+    "id": "T59",
+    "type": "formal",
+    "style": "formal",
+    "query": "Z[J] = exp(iW[J]) and connected diagrams",
+    "gold_blocks": [
+      "21:b46",
+      "21:b47"
+    ],
+    "gold_sections": [
+      "21"
+    ],
+    "status": "ai-written",
+    "reference": "The generating functional is the exponential of i times W, where iW is the sum of connected diagrams."
+  },
+  {
+    "id": "T60",
+    "type": "formal",
+    "style": "formal",
+    "query": "Symmetry factors and perturbative expansion of Z[J] for the cubic interaction",
+    "gold_blocks": [
+      "21:b27",
+      "21:b28",
+      "21:b40"
+    ],
+    "gold_sections": [
+      "21"
+    ],
+    "status": "ai-written",
+    "reference": "Z is obtained by letting the interaction act as functional derivatives on Z_0; over-counting of derivative arrangements is corrected by dividing by the symmetry factor."
+  }
+]

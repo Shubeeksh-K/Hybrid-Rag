@@ -1,0 +1,411 @@
+[
+  {
+    "id": "D01",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why is it a problem if the basic variables transform in a non-linear way?",
+    "gold_blocks": [
+      "1.2:b9",
+      "1.3:b1"
+    ],
+    "gold_sections": [
+      "1.2",
+      "1.3"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D02",
+    "type": "plain",
+    "style": "plain",
+    "query": "Which little-group rotation phase is picked up by massless states under mirror reflection?",
+    "gold_blocks": [
+      "2.4:b25",
+      "2.4:b28"
+    ],
+    "gold_sections": [
+      "2.4"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D03",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why isn't it required that the matrices acting on field indices be unitary?",
+    "gold_blocks": [
+      "3.1:b1"
+    ],
+    "gold_sections": [
+      "3.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D04",
+    "type": "plain",
+    "style": "plain",
+    "query": "How do I split a two-index tensor into pieces that don't mix under Lorentz transformations?",
+    "gold_blocks": [
+      "3.2:b10",
+      "3.2:b11"
+    ],
+    "gold_sections": [
+      "3.2"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D05",
+    "type": "plain",
+    "style": "plain",
+    "query": "How should the normalization sign be chosen so the overlap of a solution with itself is positive?",
+    "gold_blocks": [
+      "4:b12",
+      "4:b13"
+    ],
+    "gold_sections": [
+      "4"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D06",
+    "type": "plain",
+    "style": "plain",
+    "query": "What distinguishes a real representation from a pseudo-real one?",
+    "gold_blocks": [
+      "5.1:b3"
+    ],
+    "gold_sections": [
+      "5.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D07",
+    "type": "plain",
+    "style": "plain",
+    "query": "What counts as a symmetry if the Lagrangian changes but only by a total derivative?",
+    "gold_blocks": [
+      "6.1:b6",
+      "6.1:b7"
+    ],
+    "gold_sections": [
+      "6.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D08",
+    "type": "plain",
+    "style": "plain",
+    "query": "If I act on the empty state with a mix of creation operators weighted by a function, what object do I get that obeys the spin-half wave equation?",
+    "gold_blocks": [
+      "9.1:b4",
+      "9.1:b5",
+      "9.1:b6"
+    ],
+    "gold_sections": [
+      "9.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D09",
+    "type": "plain",
+    "style": "plain",
+    "query": "How do states and operators split their time dependence in the in-between picture of quantum mechanics?",
+    "gold_blocks": [
+      "9.4:b8",
+      "9.4:b9"
+    ],
+    "gold_sections": [
+      "9.4"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D10",
+    "type": "plain",
+    "style": "plain",
+    "query": "What if some full solutions never look free at late times, only at early times?",
+    "gold_blocks": [
+      "10.1:b12"
+    ],
+    "gold_sections": [
+      "10.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D11",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why can the weight function over intermediate states depend only on the invariant square of momentum?",
+    "gold_blocks": [
+      "10.3:b5",
+      "10.3:b12"
+    ],
+    "gold_sections": [
+      "10.3"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D12",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why does the empty state stay empty, up to a phase, after the interaction-picture evolution from the far past?",
+    "gold_blocks": [
+      "11:b28",
+      "11:b38"
+    ],
+    "gold_sections": [
+      "11"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D13",
+    "type": "plain",
+    "style": "plain",
+    "query": "What do I do with the delta function squared that shows up in a probability?",
+    "gold_blocks": [
+      "11.2:b3"
+    ],
+    "gold_sections": [
+      "11.2"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D14",
+    "type": "plain",
+    "style": "plain",
+    "query": "How is the electron-photon coupling obtained from the free electron theory?",
+    "gold_blocks": [
+      "12:b6"
+    ],
+    "gold_sections": [
+      "12"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D15",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why is there a relative minus sign between the two ways identical fermions can scatter?",
+    "gold_blocks": [
+      "13:b6",
+      "13:b24"
+    ],
+    "gold_sections": [
+      "13"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D16",
+    "type": "plain",
+    "style": "plain",
+    "query": "How do the angles of produced muons spread out at very high energy?",
+    "gold_blocks": [
+      "14.1:b39"
+    ],
+    "gold_sections": [
+      "14.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D17",
+    "type": "plain",
+    "style": "plain",
+    "query": "How do I convert the dimensionless charge into everyday SI units to get one over one hundred thirty seven?",
+    "gold_blocks": [
+      "15:b5",
+      "15:b6"
+    ],
+    "gold_sections": [
+      "15"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D18",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why can the self-energy of a fermion only have a few allowed matrix structures?",
+    "gold_blocks": [
+      "16.1:b6"
+    ],
+    "gold_sections": [
+      "16.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D19",
+    "type": "plain",
+    "style": "plain",
+    "query": "How are two denominators merged into one inside a loop integral?",
+    "gold_blocks": [
+      "17.1:b3"
+    ],
+    "gold_sections": [
+      "17.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D20",
+    "type": "plain",
+    "style": "plain",
+    "query": "Can the soft photon energy formula also be obtained without any quantum mechanics?",
+    "gold_blocks": [
+      "17.4:b21",
+      "17.4:b23"
+    ],
+    "gold_sections": [
+      "17.4"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D21",
+    "type": "plain",
+    "style": "plain",
+    "query": "Where does the divergence from very low energy virtual photons come from in the vertex integral?",
+    "gold_blocks": [
+      "18.1:b3"
+    ],
+    "gold_sections": [
+      "18.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D22",
+    "type": "plain",
+    "style": "plain",
+    "query": "What two conditions pin down the arbitrary constants in the quartic scalar theory?",
+    "gold_blocks": [
+      "18.3:b14",
+      "18.3:b15"
+    ],
+    "gold_sections": [
+      "18.3"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D23",
+    "type": "plain",
+    "style": "plain",
+    "query": "Which correlation functions of the cubic theory in six dimensions are actually infinite?",
+    "gold_blocks": [
+      "19.2:b2"
+    ],
+    "gold_sections": [
+      "19.2"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D24",
+    "type": "plain",
+    "style": "plain",
+    "query": "How can a bare mass parameter and coupling depend on an arbitrary scale while the measured mass does not?",
+    "gold_blocks": [
+      "19.3:b12"
+    ],
+    "gold_sections": [
+      "19.3"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D25",
+    "type": "plain",
+    "style": "plain",
+    "query": "What object do we try to represent as a sum over histories when computing quantum evolution?",
+    "gold_blocks": [
+      "20:b5",
+      "20:b6"
+    ],
+    "gold_sections": [
+      "20"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D26",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why do I need a tiny imaginary part in the mass to make the Gaussian integrals converge?",
+    "gold_blocks": [
+      "20.1:b17"
+    ],
+    "gold_sections": [
+      "20.1"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D27",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why split the trajectory into the classical one plus a fluctuation that vanishes at the ends?",
+    "gold_blocks": [
+      "20.5:b4",
+      "20.5:b6"
+    ],
+    "gold_sections": [
+      "20.5"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D28",
+    "type": "plain",
+    "style": "plain",
+    "query": "How does slightly tilting the Hamiltonian into the complex plane pick out the ground state?",
+    "gold_blocks": [
+      "20.6:b1",
+      "20.6:b5"
+    ],
+    "gold_sections": [
+      "20.6"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D29",
+    "type": "plain",
+    "style": "plain",
+    "query": "How are path integrals related to partition functions in thermal physics?",
+    "gold_blocks": [
+      "21.2:b1",
+      "21.2:b2"
+    ],
+    "gold_sections": [
+      "21.2"
+    ],
+    "status": "ai-written"
+  },
+  {
+    "id": "D30",
+    "type": "plain",
+    "style": "plain",
+    "query": "Why can we ignore diagrams where a stalk ending in a blob hangs off a line?",
+    "gold_blocks": [
+      "21.1:b13"
+    ],
+    "gold_sections": [
+      "21.1"
+    ],
+    "status": "ai-written"
+  }
+]

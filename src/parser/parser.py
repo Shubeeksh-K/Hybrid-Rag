@@ -132,6 +132,7 @@ def find_env_end(text: str, name: str, pos: int) -> tuple[int, int]:
 
 
 def clean_text(par: str) -> str:
+    """Tidy one paragraph: drop labels, citations and spacing commands, and join its lines."""
     par = re.sub(r"\\label\{[^}]*\}", "", par)
     par = re.sub(r"\\cite\{[^}]*\}", "", par)
     par = re.sub(r"\\(?:vspace|hspace)\*?\{[^}]*\}", "", par)
@@ -142,6 +143,7 @@ def clean_text(par: str) -> str:
 
 
 def clean_title(t: str) -> str:
+    """Tidy a section title taken from the LaTeX source."""
     t = re.sub(r"\\\\", " ", t)
     t = re.sub(r"\\label\{[^}]*\}", "", t)
     return re.sub(r"\s+", " ", t).strip()
@@ -152,6 +154,7 @@ def clean_title(t: str) -> str:
 # --------------------------------------------------------------------------
 def parse(path: Path = DEFAULT_SRC, doc_id: str = "date2207",
           source: str = "arXiv:2207.02243") -> Document:
+    """Parse the LaTeX source into a `Document` (section tree with text and equation blocks)."""
     body, starts = load_body(path)
     line_of = lambda pos: bisect_right(starts, pos)  # 1-based line number
 
@@ -168,13 +171,16 @@ def parse(path: Path = DEFAULT_SRC, doc_id: str = "date2207",
     eq_n: dict[str, int] = {}
 
     def current() -> Section:
+        """The section currently being filled."""
         return stack[-1]
 
     def next_block_id(sec: Section) -> str:
+        """A new block id such as `3.2:b17`, numbered within the section."""
         block_n[sec.section_id] = block_n.get(sec.section_id, 0) + 1
         return f"{sec.section_id}:b{block_n[sec.section_id]}"
 
     def add_text(seg_start: int, seg_end: int) -> None:
+        """Split a stretch of text into paragraph blocks and add them to the current section."""
         if not stack or seg_end <= seg_start:
             return
         seg = body[seg_start:seg_end]
@@ -194,6 +200,7 @@ def parse(path: Path = DEFAULT_SRC, doc_id: str = "date2207",
             pos = m.end() if m else end
 
     def add_equation(start: int, end: int, inner: str, env: str) -> None:
+        """Add one equation block, with its label and id, to the current section."""
         if not stack:
             return
         sec = current()
@@ -289,6 +296,7 @@ def parse(path: Path = DEFAULT_SRC, doc_id: str = "date2207",
 # Report
 # --------------------------------------------------------------------------
 def report(doc: Document, src: Path) -> str:
+    """A text summary of a parsed document, including a cross-check of the equation count against the raw source."""
     out = []
     secs = list(doc.iter_sections())
     by_level = Counter(s.level for s in secs)
@@ -327,6 +335,7 @@ def report(doc: Document, src: Path) -> str:
 
 
 def main() -> None:
+    """Command line: parse the source, save the result, optionally print the report."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", type=Path, default=DEFAULT_SRC)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)

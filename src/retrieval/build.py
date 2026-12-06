@@ -1,30 +1,27 @@
-"""Embed all chunk files once and cache the vectors.
+"""Embed every chunk of the final system once and save the vectors.
 
-    uv run python -m src.retrieval.build --model mxbai [--strategies fixed section ...]
+    uv run python -m src.retrieval.build
+
+Run after `src.chunking.run` and `src.retrieval.enrich`. Later searches load the saved vectors
+instead of embedding again. (Without this step the first search does it, which takes a few minutes.)
 """
 from __future__ import annotations
 
-import argparse
 import time
 
 from ..chunking.base import load_jsonl
-from .dense import CACHE_DIR, PRESETS, DenseIndex
-from .hybrid import CHUNK_DIR
-
-ALL = ["fixed", "recursive", "section", "equation", "hierarchical"]
+from ..paths import chunk_file
+from .dense import CACHE_DIR, DenseIndex, QwenEmbedder
+from .enrich import add_descriptions
+from .pipeline import STRATEGY
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--model", choices=sorted(PRESETS), required=True)
-    ap.add_argument("--strategies", nargs="*", default=ALL)
-    args = ap.parse_args()
-    emb = PRESETS[args.model]()
-    for s in args.strategies:
-        t = time.time()
-        chunks = load_jsonl(CHUNK_DIR / f"chunks_{s}.jsonl")
-        DenseIndex(chunks, emb, s)
-        print(f"{s:<13} {len(chunks):>5} chunks embedded in {time.time() - t:5.0f}s -> {CACHE_DIR}")
+    """Embed the described chunks and save the vectors."""
+    start = time.time()
+    chunks = add_descriptions(load_jsonl(chunk_file(STRATEGY)), STRATEGY)
+    DenseIndex(chunks, QwenEmbedder(), f"{STRATEGY}+enrich")
+    print(f"{len(chunks)} chunks embedded in {time.time() - start:.0f}s -> {CACHE_DIR}")
 
 
 if __name__ == "__main__":

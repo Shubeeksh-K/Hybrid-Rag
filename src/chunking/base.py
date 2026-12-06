@@ -1,9 +1,9 @@
-"""Shared pieces for all chunkers: Chunk record, flattening, tokens, I/O, stats.
+"""Building blocks shared by every chunking method.
 
-Every chunker takes a `Document` and returns `list[Chunk]`. Chunks keep
-`text` as the raw body; the section heading path is stored separately in
-`header_path` and prepended only when indexing (`index_text`), identically for
-every strategy, so no method gets extra context.
+A chunking method takes the parsed notes (a `Document`) and returns a list of `Chunk`s.
+A chunk keeps its text exactly as written in the source. The heading path of its section is
+stored separately and added only when the chunk is indexed (see `index_text`), the same way
+for every method, so no method gets extra context.
 """
 from __future__ import annotations
 
@@ -25,20 +25,26 @@ ENCODING = "cl100k_base"
 
 @lru_cache(maxsize=1)
 def encoder() -> tiktoken.Encoding:
+    """The tokenizer used to measure chunk sizes (loaded once)."""
     return tiktoken.get_encoding(ENCODING)
 
 
 def count_tokens(s: str) -> int:
+    """Number of tokens in a string."""
     return len(encoder().encode(s, disallowed_special=()))
 
 
-# --------------------------------------------------------------------------
-# Chunk record
-# --------------------------------------------------------------------------
+# ---- the chunk record --------------------------------------------------------
 @dataclass
 class Chunk:
+    """One searchable piece of the notes, with where it came from.
+
+    `chunk_type` and `parent_id` are only used by the alternative chunking methods
+    (see alternatives/chunking); the final method leaves them at their defaults.
+    """
+
     chunk_id: str
-    strategy: str                 # fixed | recursive | section | ...
+    strategy: str                 # which chunking method made it, e.g. "recursive"
     text: str                     # raw body, original LaTeX preserved
     header_path: str              # "6 Relativistic Actions > 6.1 Variational ..."
     section_id: str               # section of the chunk's first block
@@ -48,16 +54,20 @@ class Chunk:
     n_tokens: int
     equation_ids: list[str] = field(default_factory=list)      # fully inside the chunk
     cut_equation_ids: list[str] = field(default_factory=list)  # only partly inside
-    chunk_type: str = "window"    # window | section | (later: derivation, equation)
-    parent_id: str | None = None  # used by hierarchical chunking later
+    chunk_type: str = "window"    # "window" for ordinary chunks
+    parent_id: str | None = None  # id of the enclosing chunk (hierarchical method only)
+    extra: str = ""               # LLM-written description: searched, never shown to the user
 
 
 def index_text(c: Chunk) -> str:
-    """Text actually fed to the indexes: heading path + body."""
+    """Text actually fed to the indexes: heading path + (description) + body."""
+    if c.extra:  # description goes first so a truncating embedder still sees it
+        return f"{c.header_path}\n{c.extra}\n{c.text}"
     return f"{c.header_path}\n{c.text}"
 
 
 def save_jsonl(chunks: list[Chunk], path: Path) -> None:
+    """Write chunks to a file, one JSON object per line."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
         for c in chunks:
@@ -65,12 +75,11 @@ def save_jsonl(chunks: list[Chunk], path: Path) -> None:
 
 
 def load_jsonl(path: Path) -> list[Chunk]:
+    """Read chunks written by `save_jsonl`."""
     return [Chunk(**json.loads(l)) for l in path.read_text(encoding="utf-8").splitlines() if l]
 
 
-# --------------------------------------------------------------------------
-# Flattening: Document -> one string + provenance of each block in it
-# --------------------------------------------------------------------------
+# ---- flattening: document -> one string, remembering which block each part came from
 def block_text(b: Block) -> str:
     """Text of a block as a plain-text pipeline would see it (raw LaTeX kept)."""
     if b.type == "text":
@@ -82,6 +91,8 @@ def block_text(b: Block) -> str:
 
 @dataclass
 class Seg:
+    """A block's position (character range) inside the flattened text."""
+
     start: int
     end: int
     section: Section
@@ -90,6 +101,8 @@ class Seg:
 
 @dataclass
 class Flat:
+    """The whole document as one string, plus a map from character positions back to blocks."""
+
     text: str
     segs: list[Seg]
     sections: dict[str, Section]
@@ -98,6 +111,7 @@ class Flat:
         self._starts = [s.start for s in self.segs]
 
     def header_path(self, section_id: str) -> str:
+        """Heading path of a section, e.g. "6 Relativistic Actions > 6.1 Variational ..."."""
         parts, sid = [], section_id
         while sid:
             sec = self.sections[sid]
@@ -106,6 +120,7 @@ class Flat:
         return " > ".join(reversed(parts))
 
     def segs_overlapping(self, start: int, end: int) -> list[Seg]:
+        """Blocks that share at least one character with the range [start, end)."""
         i = max(bisect_right(self._starts, start) - 1, 0)
         out = []
         while i < len(self.segs) and self.segs[i].start < end:
@@ -116,6 +131,7 @@ class Flat:
 
 
 def flatten(doc: Document) -> Flat:
+    """Join all blocks, in reading order, into one string separated by blank lines."""
     parts, segs, pos = [], [], 0
     sections = {s.section_id: s for s in doc.iter_sections()}
     for sec in doc.iter_sections():
@@ -130,6 +146,7 @@ def flatten(doc: Document) -> Flat:
 
 
 def segs_by_section(flat: Flat) -> dict[str, list[Seg]]:
+    """Group the blocks of the flattened text by the section they belong to."""
     out: dict[str, list[Seg]] = {}
     for seg in flat.segs:
         out.setdefault(seg.section.section_id, []).append(seg)
@@ -169,10 +186,9 @@ def make_chunk(flat: Flat, start: int, end: int, strategy: str, n: int,
     )
 
 
-# --------------------------------------------------------------------------
-# Stats for manual inspection
-# --------------------------------------------------------------------------
+# ---- statistics ----------------------------------------------------------------
 def summarize(chunks: list[Chunk], doc: Document) -> dict:
+    """Size statistics and how many equations the chunks cut apart (for manual inspection)."""
     toks = sorted(c.n_tokens for c in chunks)
     all_eq = {b.equation_id for _, b in doc.iter_equations()}
     intact = {e for c in chunks for e in c.equation_ids}

@@ -1,109 +1,74 @@
-"""Retriever: one entry point over BM25, dense, symbol and their fusion.
+"""Hybrid search: combine three ways of matching a question to a chunk.
 
-    r = Retriever("equation", dense=DenseIndex(...))
-    r.retrieve(r"\\Box\\phi + m^2\\phi = 0", k=5, mode="hybrid")
+    keyword  (BM25)   shared words, with rare words counting more
+    symbol            shared mathematical notation (see parser/normalizer.py)
+    dense             similar meaning (see dense.py)
 
-Modes: bm25 | dense | symbol | hybrid | rrf.
-
-hybrid: take the top `top_n` candidates from each signal, min-max normalize each
-signal over that candidate set (raw BM25 / cosine / symbol scores are not
-comparable), then   score = a*dense + b*bm25 + g*symbol.
-rrf:    reciprocal rank fusion over the three rankings (no weights to tune).
+The three scores are on different scales, so each is rescaled to 0..1 over the candidate
+chunks and the three are added with equal weight. Candidates are the best `candidates`
+chunks of each signal. A signal that finds nothing at all (for example the symbol signal for
+a question without mathematics) is left out instead of adding noise.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
 
 import numpy as np
 
-from ..chunking.base import Chunk, load_jsonl
+from ..chunking.base import Chunk
 from .bm25 import LexicalIndex
 from .dense import DenseIndex
 from .symbol import SymbolIndex
 
-ROOT = Path(__file__).resolve().parents[2]
-CHUNK_DIR = ROOT / "data/processed"
-RRF_K = 60
-
 
 @dataclass
 class Hit:
+    """One search result."""
+
     rank: int
     score: float
     chunk: Chunk
-    parent: Chunk | None = None
-    signals: dict[str, float] = field(default_factory=dict)  # normalized per-signal scores
+    signals: dict[str, float] = field(default_factory=dict)  # the rescaled score of each signal
 
 
-def _top(scores: np.ndarray, n: int) -> np.ndarray:
-    finite = np.isfinite(scores)
-    idx = np.argsort(-np.where(finite, scores, -np.inf), kind="stable")[:n]
-    return idx[finite[idx]]
+def best_indices(scores: np.ndarray, n: int) -> np.ndarray:
+    """Positions of the n highest scores (ties keep their original order)."""
+    return np.argsort(-scores, kind="stable")[:n]
 
 
-def _minmax(s: np.ndarray, cand: np.ndarray) -> np.ndarray:
-    """Min-max normalize over the candidate set; non-candidates and -inf -> 0."""
-    out = np.zeros_like(s, dtype=float)
-    v = s[cand]
-    v = v[np.isfinite(v)]
-    if v.size == 0:
-        return out
-    lo, hi = v.min(), v.max()
-    for i in cand:
-        if np.isfinite(s[i]):
-            out[i] = (s[i] - lo) / (hi - lo) if hi > lo else (1.0 if hi > 0 else 0.0)
+def rescale(scores: np.ndarray, candidates: np.ndarray) -> np.ndarray:
+    """Rescale scores of the candidates to 0..1 (lowest candidate 0, highest 1); others get 0."""
+    out = np.zeros(len(scores))
+    values = scores[candidates]
+    low, high = values.min(), values.max()
+    out[candidates] = (values - low) / (high - low) if high > low else 1.0
     return out
 
 
-class Retriever:
-    def __init__(self, strategy: str, dense: DenseIndex | None = None,
-                 chunks: list[Chunk] | None = None):
-        self.strategy = strategy
-        self.chunks = chunks if chunks is not None else load_jsonl(CHUNK_DIR / f"chunks_{strategy}.jsonl")
-        self.by_id = {c.chunk_id: c for c in self.chunks}
-        self.lexical = LexicalIndex(self.chunks)
-        self.symbol = SymbolIndex(self.chunks)
+class HybridRetriever:
+    """Keyword, symbol and dense search over one set of chunks, combined."""
+
+    def __init__(self, chunks: list[Chunk], dense: DenseIndex, candidates: int = 50):
+        self.chunks = chunks
+        self.candidates = candidates
+        self.keyword = LexicalIndex(chunks)
+        self.symbol = SymbolIndex(chunks)
         self.dense = dense
 
-    def signal_scores(self, query: str, dense_mode: str = "funnel") -> dict[str, np.ndarray]:
-        out = {"bm25": self.lexical.scores(query), "symbol": self.symbol.scores(query)}
-        if self.dense is not None:
-            out["dense"] = self.dense.scores(query, dense_mode)
-        return out
+    def signal_scores(self, query: str) -> dict[str, np.ndarray]:
+        """The raw score of every chunk under each signal."""
+        return {"dense": self.dense.scores(query),
+                "keyword": self.keyword.scores(query),
+                "symbol": self.symbol.scores(query)}
 
-    def retrieve(self, query: str, k: int = 5, mode: str = "hybrid", dense_mode: str = "funnel",
-                 weights: tuple[float, float, float] = (1.0, 1.0, 1.0), top_n: int = 50,
-                 with_parent: bool = True) -> list[Hit]:
-        sig = self.signal_scores(query, dense_mode)
-        if mode in sig:
-            final, norm = sig[mode], {}
-            order = _top(final, k)
-        elif mode in ("hybrid", "rrf"):
-            names = [n for n in ("dense", "bm25", "symbol") if n in sig]
-            if mode == "hybrid":
-                a, b, g = weights
-                w = {"dense": a, "bm25": b, "symbol": g}
-                cand = np.unique(np.concatenate([_top(sig[n], top_n) for n in names]))
-                norm = {n: _minmax(sig[n], cand) for n in names}
-                final = sum(w[n] * norm[n] for n in names)
-                final = np.where(np.isin(np.arange(len(final)), cand), final, -np.inf)
-            else:
-                final, norm = np.zeros(len(self.chunks)), {}
-                for n in names:
-                    if not np.any(sig[n] > 0) and n == "symbol":
-                        continue  # query has no math: this signal abstains
-                    for r, i in enumerate(_top(sig[n], top_n)):
-                        final[i] += 1.0 / (RRF_K + r + 1)
-                final = np.where(final > 0, final, -np.inf)
-            order = _top(final, k)
-        else:
-            raise ValueError(f"unknown mode {mode!r}")
-
-        hits = []
-        for r, i in enumerate(order, 1):
-            c = self.chunks[i]
-            parent = self.by_id.get(c.parent_id) if (with_parent and c.parent_id) else None
-            hits.append(Hit(r, float(final[i]), c, parent,
-                            {n: float(v[i]) for n, v in norm.items()}))
-        return hits
+    def retrieve(self, query: str, k: int = 5) -> list[Hit]:
+        """The k best chunks for a question, best first."""
+        raw = {name: s for name, s in self.signal_scores(query).items() if np.any(s > 0)}
+        if not raw:
+            return []
+        pool = np.unique(np.concatenate([best_indices(s, self.candidates) for s in raw.values()]))
+        rescaled = {name: rescale(s, pool) for name, s in raw.items()}
+        total = sum(rescaled.values())
+        order = pool[np.argsort(-total[pool], kind="stable")][:k]
+        return [Hit(rank, float(total[i]), self.chunks[i], {n: float(v[i]) for n, v in rescaled.items()})
+                for rank, i in enumerate(order, 1)]
