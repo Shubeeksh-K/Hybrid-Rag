@@ -317,7 +317,7 @@ All four members contributed equally, each leading one part of the system and re
 
 | Member | Led | Work |
 |---|---|---|
-| Shubeeksh K (coordinator) | Corpus, chunking and integration | LaTeX parser and formula normaliser; the five chunkers and their comparison; assembling the final pipeline; this report |
+| Shubeeksh K (coordinator) | Pipeline architecture, corpus processing and integration | Designed the end-to-end pipeline architecture; developed the LaTeX parser and formula normaliser; implemented the five chunking strategies and their comparison; integrated the final pipeline; benchmarked and compared the RAG methods; compiled this report |
 | Helen Vedder | Retrieval | keyword, formula and meaning search; hybrid scoring; chunk descriptions; the reranker and the embedding-model comparison |
 | Sanjay Malisetty | Evaluation and answering | benchmark questions and held-out sets; the metrics (Recall@5, MRR, hit and uncut within a token budget); Ragas evaluation; cited answering and its citation check |
 | Shreya Khare | Derivation checker and demo | derivation examples and the step-by-step checker; the Streamlit demo; documentation and tests |
