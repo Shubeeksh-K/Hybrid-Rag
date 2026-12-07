@@ -17,6 +17,8 @@ The notes are **not** stored in or redistributed by this repository. A script do
 
 You need [uv](https://docs.astral.sh/uv/) (Python 3.12) and [Ollama](https://ollama.com) for the language models. Run the commands from the repository root with Ollama running. If you use the Ollama CLI without the desktop app, start `ollama serve` in a separate terminal.
 
+**macOS GPU requirement:** PyTorch 2.15 requires **macOS 15 (Sequoia) or newer** for MPS GPU acceleration. The embedding models and reranker automatically select MPS when available. On macOS 14, PyTorch 2.15.0 can incorrectly report MPS as available and then crash with `MPSNDArray ... arrayViewWithShape:strides: unrecognized selector` ([upstream issue](https://github.com/pytorch/pytorch/issues/204594)). Upgrade macOS before using PyTorch 2.15 on the GPU; if staying on macOS 14, use `uv add 'torch==2.14.1'` instead.
+
 ```bash
 uv sync
 uv run python scripts/fetch_data.py                  # download the notes

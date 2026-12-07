@@ -535,6 +535,8 @@ In the 16-answer check, mean faithfulness fell from 0.91 with the original passa
 
 # Running it
 
+**macOS compatibility:** GPU acceleration with PyTorch 2.15 requires **macOS 15 (Sequoia) or newer**. The embedding models and reranker select Apple's MPS backend automatically. On macOS 14, PyTorch 2.15.0 may still report MPS as available but abort with `MPSNDArray ... arrayViewWithShape:strides: unrecognized selector` ([upstream issue](https://github.com/pytorch/pytorch/issues/204594)). Upgrade macOS for PyTorch 2.15 GPU use, or pin `torch==2.14.1` with `uv add 'torch==2.14.1'` if remaining on macOS 14. This compatibility requirement is separate from the memory precautions below.
+
 ```bash
 uv sync
 uv run python scripts/fetch_data.py                  # download the notes
