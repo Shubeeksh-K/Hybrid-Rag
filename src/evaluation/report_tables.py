@@ -58,8 +58,8 @@ def derivations() -> str:
             ("Dev (25)", "gpt-oss:20b, low reasoning", P / "results_derivation_gpt-oss-20b_think-low.json"),
             ("Held-out (24)", "gemma4:e4b", P / "results_derivation_gemma4-e4b_derivations_test.json"),
             ("Held-out (24)", "gemma4:12b", P / "results_derivation_gemma4-12b_derivations_test.json")]
-    out = ["| Set | Checker | Evidence | Right verdict | Errors caught | Correct step located | False alarms |",
-           "|---|---|---|---:|---:|---:|---:|"]
+    out = ["| Set | Checker | Evidence | Right verdict | Inconclusive | Errors caught | Correct step located | False alarms |",
+           "|---|---|---|---:|---:|---:|---:|---:|"]
     from .derivation_eval import metrics
     for sset, name, path in rows:
         d = load(path)
@@ -68,13 +68,13 @@ def derivations() -> str:
         for setting, r in d.items():
             m = metrics(r)
             out.append(f"| {sset} | {name} | {'yes' if setting == 'evidence' else 'no'} | {m['detection']}/{m['n']} | "
-                       f"{m['caught']}/{m['n_wrong']} | {m['location']}/{m['n_wrong']} | "
+                       f"{m['inconclusive']}/{m['n']} | {m['caught']}/{m['n_wrong']} | {m['location']}/{m['n_wrong']} | "
                        f"{m['false_alarm']}/{m['n_correct']} |")
     return "\n".join(out)
 
 
 def answers() -> str:
-    """Citation-check counts and the hand check of the answers."""
+    """Citation-check counts and the human-reviewed comparison with reference answers."""
     names = [("orig-granite", "Original retrieval, granite4.2:8b (the original system)"),
              ("granite-newret", "Improved retrieval, granite4.2:8b"),
              ("qwen-oldret", "Original retrieval, qwen3.5:9b"),
@@ -88,7 +88,7 @@ def answers() -> str:
     lab = load(BENCHMARK / "test_answer_labels.json")
     if lab:
         s = lab["summary"]
-        out += ["", "Hand check against the reference answers, 20 questions:", "",
+        out += ["", "Human-reviewed comparison against the reference answers, 20 questions:", "",
                 "| System | Correct | Partly right | Wrong or no answer |", "|---|---:|---:|---:|"]
         for k, name in (("original", "Original system"), ("improved", "Improved system")):
             out.append(f"| {name} | {s[k]['correct']} | {s[k]['partial']} | {s[k]['wrong']} |")

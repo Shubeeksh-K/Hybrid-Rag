@@ -17,7 +17,7 @@ This report presents the problem, the ideas we use, the system we built and what
 - A short plain-English description added to every piece, a better embedding model and a reranker together raised the share of questions with a correct passage in the top five from 78% to 90% on 60 questions the team had set aside beforehand.
 - Cutting the notes along their structure (equations kept whole, sections, nested levels) never beat plain overlapping pieces.
 - Answers from a newer model followed the citation rules far more often (26 to 50 of 60), and an automatic judge rated them as more faithful to their sources (0.74 to 0.94).
-- A larger model checked derivations well: 22 of 24 right verdicts, 1 false alarm in 12 correct derivations.
+- On the original derivation run, the larger model flagged an error in 1 of 12 correct derivations and located 10 of 12 planted errors.
 
 ---
 
@@ -57,7 +57,7 @@ Students also ask in their own words ("what operator takes free solutions to sca
 | **Hybrid search** | adding the scores of several kinds of search |
 | **Reranker** | a model that reads the question and a passage *together* and scores how well the passage answers it; slower but more accurate than embeddings |
 | **Gold passage** | the part of the notes that truly answers a question (known because each question is built from it) |
-| **Held-out set** | questions kept aside, never used to tune the system, and scored once at the end |
+| **Held-out set** | questions kept aside, never used to tune the system, and used for final evaluation |
 
 A longer glossary is at the end of [final_approach.md](final_approach.md).
 
@@ -78,9 +78,9 @@ A *benchmark* is a list of questions, each with its gold passage. Gold passages 
 | Original questions | 40 | formal wording, formulas and concepts; used for development |
 | Student-style questions | 10 | development |
 | Extra conversational questions | 30 | development |
-| **Held-out questions** | **60** (30 conversational, 30 formal), with reference answers | **scored once** |
+| **Held-out questions** | **60** (30 conversational, 30 formal), with reference answers | **used for final evaluation** |
 | Derivations, development | 25 | choosing the derivation checker |
-| **Derivations, held-out** | **24** (12 correct, 12 with one planted error) | **scored once** |
+| **Derivations, held-out** | **24** (12 correct, 12 with one planted error) | **used for final evaluation** |
 
 The held-out sets were written and fingerprinted before any improvement was tried, and every design choice was made on development data only. Numbers on development data are optimistic because we tuned on them; **held-out numbers are the ones to trust**.
 
@@ -89,7 +89,7 @@ The held-out sets were written and fingerprinted before any improvement was trie
 | Measure | Plain meaning |
 |---|---|
 | **Recall@5** | share of questions where a gold passage is among the top 5 results |
-| **MRR** | average of 1 / (rank of the first correct result): 1.0 means always first, 0.5 means typically second |
+| **MRR** | mean reciprocal rank of the first gold hit in the top 10, with misses scored zero |
 | **Hit within 1,000 tokens** | a gold passage *starts* within the first 1,000 tokens of the retrieved text. Every method gets the same budget, so a method cannot win just by returning big chunks |
 | **Uncut within 1,000 tokens** | the *whole* gold passage arrives intact inside one chunk within 1,000 tokens. This is the only measure that notices an equation being cut |
 
@@ -106,7 +106,7 @@ With 60 questions, one question is 1.7 percentage points, so we report a 95% int
 
  ANSWER (each question)
    question -> hybrid search (keyword + formula + meaning) -> rerank the best 40
-            -> pick passages up to 1,500 tokens -> local LLM writes a cited answer
+            -> pick passages with a 1,500-token target -> local LLM writes a cited answer
             -> check that every sentence cites a real source
 
  CHECK A DERIVATION (optional)
@@ -148,7 +148,7 @@ A reranker (bge-reranker-v2-m3) re-scores the best 40 results by reading each wi
 
 ### 4.6 Choosing what the model reads, and answering
 
-The top 12 results are packed into a 1,500-token budget (a chunk that would overflow the budget by more than half is skipped). A local model (qwen3.5:9b, temperature 0) writes an answer in which every sentence must cite a passage as `[n]`. A mechanical check then verifies that every sentence has a citation and that each cited number exists. This checks the *format*, not whether the answer is true.
+Batch answering considers the top 12 results and the demo considers the top 10. Both aim for 1,500 source tokens by default and can go over that target to include a whole chunk. A local model (qwen3.5:9b, temperature 0) writes an answer in which every sentence must cite a passage as `[n]`. A mechanical check then verifies that every sentence has a citation and that each cited number exists. This checks the *format*, not whether the answer is true.
 
 ### 4.7 Derivation checker
 
@@ -190,7 +190,7 @@ Dropping any one signal lowers the hit rate (to .725, .850 or .800), so each ear
 
 ### 5.3 The improvements, on held-out questions
 
-Each row adds one change to the row above (60 held-out questions):
+Each row adds one change to the row above. These runs used 60 held-out questions and predate the retrieval refactor shipped in the demo.
 
 | Configuration | Hit @1k formal | Hit @1k conversational | Uncut @1k | Recall@5 | MRR |
 |---|---:|---:|---:|---:|---:|
@@ -213,6 +213,8 @@ Final minus original (paired bootstrap, 95% interval): Recall@5 +11.7 points (+1
 
 ### 6.1 Cited answers
 
+These counts use the citation checker from the original run. The current checker also accepts grouped markers such as `[1, 2]` and checks sentences that start with lowercase letters.
+
 | System (60 held-out questions) | Passed citation check |
 |---|---:|
 | Original retrieval, granite4.2:8b (the original system) | 26 |
@@ -220,7 +222,9 @@ Final minus original (paired bootstrap, 95% interval): Recall@5 +11.7 points (+1
 | Original retrieval, qwen3.5:9b | 49 |
 | Improved retrieval, qwen3.5:9b (**final**) | 50 |
 
-The check measures format, not truth, and most of the gain comes from the newer answering model following the format. A hand check against the reference answers on 20 questions (a small sample) is more informative: the final system answered 17 correctly, 2 partly and 1 not at all (an honest "not in the sources"); the original answered 12, 4 and 4, including a wrong reason and a refusal of an answerable question. The final system was better on 6 questions and worse on none (exact sign test p = 0.03).
+The check counts valid citation markers or the prescribed refusal. With original retrieval, switching from Granite to Qwen raised the pass count from 26 to 49. With Qwen fixed, improved retrieval raised it from 49 to 50.
+
+A human reviewer compared both systems’ answers with the reference answers on 20 held-out questions. The comparison found 17 final-system answers correct, 2 partial and 1 wrong or unanswered, compared with 12 correct, 4 partial and 4 wrong or unanswered for the original system. Six pairs favored the final system and none favored the original (two-sided exact sign test, p = 0.03125).
 
 ### 6.2 Ragas, an automatic judge
 
@@ -241,9 +245,11 @@ Ragas is a toolkit that scores RAG output with a language model as judge. We ran
 | Answer accuracy | 0.72 | 0.77 | +0.05 (-0.03 to +0.15) |
 | Response groundedness | 0.99 | 1.00 | +0.01 (0.00 to +0.03) |
 
-Faithfulness (does the answer stay within its sources), context precision and context relevance improved clearly; the other differences are within noise at 30 questions. Is the judge itself reliable? Partly. It reliably detects irrelevant context (faithfulness 0.00 when answers were paired with another question's passages, against 0.91 for the real ones) but separates subtly wrong answers from sound ones poorly (0.87 against 0.96, agreement 8 of 16). Its scores are an upper bound on quality, and a hand check is still needed.
+Faithfulness, context precision, and context relevance had paired intervals above zero at the reported precision. Both retrieval and the answering model changed in this comparison. In a 16-answer check, mean faithfulness fell from 0.91 with the original passages to 0.00 with passages from other questions. With the original passages, the judge averaged 0.96 on answers labeled supported and 0.87 on answers labeled unsupported. At a 0.5 threshold it agreed with 8 of the 16 labels.
 
 ### 6.3 Derivation checking
+
+The figures below use the original evaluator, which credited a correct derivation when no invalid step was flagged, even if a step was unclear. The current evaluator counts those cases as inconclusive. Those runs also predate the direct product-rule sign check for the supported free scalar variation. The original results have yet to be rescored.
 
 The derivation set has 25 development and 24 held-out examples, each either correct or with one planted error.
 
@@ -252,7 +258,7 @@ The derivation set has 25 development and 24 held-out examples, each either corr
 | gemma4:e4b (first model) | 17 / 24 | 11 / 12 | 8 / 12 | 6 / 12 |
 | **gemma4:12b (final)** | **22 / 24** | 11 / 12 | 10 / 12 | **1 / 12** |
 
-Retrieved evidence helps (22 against 19 right verdicts without it). Reasoning models were tried on development data: gpt-oss:20b matched gemma4:12b but was slower, and qwen3.5:9b with reasoning was too slow to finish. A verdict is a hint, not a proof.
+The original evaluator reported 22 of 24 with retrieved evidence and 19 of 24 without it. Reasoning models were tried on development data: gpt-oss:20b matched gemma4:12b but was slower, and qwen3.5:9b with reasoning was too slow to finish. A verdict is a hint, not a proof.
 
 ### 6.4 Evidence search for the derivation checker
 
@@ -268,7 +274,7 @@ We also tried the final pipeline's search (Qwen3 embeddings, descriptions, reran
 | Descriptions written by an LLM | largest gain in hit rate, especially for conversational questions |
 | Three signals, equal weights | each signal fails somewhere the others do not; nothing tuned beat equal weights |
 | Reranker, except for formula questions | largest gain in ranking; worse than hybrid search on formula questions |
-| 1,500-token context | keeps the whole gold passage in view without flooding the model |
+| 1,500-token context | default target for source text, selected without a budget sweep |
 | qwen3.5:9b for answers | follows the citation format far better than the first model |
 | gemma4:12b for derivations | false alarms fell from 6 of 12 to 1 of 12 |
 
@@ -288,7 +294,7 @@ uv run streamlit run app/streamlit_app.py
 uv run pytest                                           # 72 tests
 ```
 
-Exact commands for every evaluation are in [implementation.md](implementation.md) and the [README](../README.md). The held-out tables are regenerated from saved results with `uv run python -m src.evaluation.report_tables`.
+The [implementation guide](implementation.md) lists the evaluation commands. To rebuild the held-out tables, run `uv run python -m src.evaluation.report_tables` with the original result JSONs under `data/processed/`. Those files are absent from a fresh checkout.
 
 **Where things are.** `src/` and `app/` hold the final system only. `alternatives/` holds everything we compared and did not choose (the other chunkers, the two-stage embedding search, the experiment scripts and their full results log, `alternatives/results.md`). `docs/` holds this report, the step-by-step explanation and the implementation notes.
 
@@ -296,10 +302,10 @@ Exact commands for every evaluation are in [implementation.md](implementation.md
 
 ## 9. Limitations
 
-- **Scale and scope.** The held-out sets hold 60 questions and 24 derivations from one source document, so one question moves a result by 1.7 points and some intervals include zero.
+- **Scale and scope.** The held-out sets hold 60 questions and 24 derivations from one source document, so one example changes an aggregate rate by about 1.7 percentage points for retrieval or 4.2 points for derivation verdicts.
 - **Completeness.** The hit measures check that a gold passage starts in the retrieved text, not that all of it arrived; the uncut measure checks completeness, but only within one chunk.
 - **Conversational questions** remain the hardest case (77% hit within 1,000 tokens on the held-out set).
-- **Automatic judging.** The local Ragas judge detects irrelevant context well but is lenient on subtly wrong answers, so its scores are an upper bound and are paired with a hand check.
+- **Automatic judging.** The local judge gave high faithfulness scores to some answers labeled unsupported. The human-reviewed reference comparison covers 20 held-out questions.
 
 ## 10. Future work
 

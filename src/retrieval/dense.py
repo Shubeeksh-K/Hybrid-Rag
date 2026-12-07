@@ -81,6 +81,7 @@ class NomicEmbedder:
     key: str = "nomic768-ln"
     max_seq_length: int = 1024
     batch_size: int = 16
+    device: str | None = None
 
     def __post_init__(self):
         self._model = None
@@ -89,7 +90,7 @@ class NomicEmbedder:
         if self._model is None:
             import torch
             from sentence_transformers import SentenceTransformer
-            device = "mps" if torch.backends.mps.is_available() else "cpu"
+            device = self.device or ("mps" if torch.backends.mps.is_available() else "cpu")
             self._model = SentenceTransformer(self.model_name, device=device, trust_remote_code=True)
             self._model.max_seq_length = self.max_seq_length
         return self._model

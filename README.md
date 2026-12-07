@@ -6,7 +6,7 @@ The full explanation of how it works, step by step with examples and the reasons
 
 ## The final system in one paragraph
 
-The notes are parsed into text and equation blocks, cut into 256-token overlapping chunks (recursive splitting), and each chunk gets a plain-English description written by a local language model. A question is matched against the chunks three ways (keywords, mathematical symbols, meaning) and the scores are added; a reranker then re-orders the best 40 results. The top passages, up to 1,500 tokens, go to a local model that answers with numbered citations, and a mechanical check verifies the citations. A second model checks derivation steps, using the same search for evidence.
+The notes are parsed into text and equation blocks, cut into 256-token overlapping chunks (recursive splitting), and each chunk gets a plain-English description written by a local language model. A question is matched against the chunks three ways (keywords, mathematical symbols, meaning) and the scores are added; for queries without detected math symbols, a reranker reorders the best 40 results. The top passages, with a target budget of 1,500 tokens, go to a local model that answers with numbered citations, and a mechanical check verifies the citations. A second model checks derivation steps, using a separate keyword, symbol, and Nomic search for evidence.
 
 ## Data
 
@@ -15,7 +15,7 @@ The notes are **not** stored in or redistributed by this repository. A script do
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/) (Python 3.12) and [Ollama](https://ollama.com) for the language models.
+You need [uv](https://docs.astral.sh/uv/) (Python 3.12) and [Ollama](https://ollama.com) for the language models. Run the commands from the repository root with Ollama running. If you use the Ollama CLI without the desktop app, start `ollama serve` in a separate terminal.
 
 ```bash
 uv sync
@@ -31,7 +31,7 @@ uv run python -m src.retrieval.build                 # embed the chunks once (a 
 uv run streamlit run app/streamlit_app.py            # the demo
 ```
 
-The first run downloads the embedding model (Qwen3-Embedding-0.6B) and the reranker (bge-reranker-v2-m3) from Hugging Face.
+Building the index downloads Qwen3-Embedding-0.6B. The first search loads bge-reranker-v2-m3, and the first derivation check with evidence loads the Nomic embedder and builds its index. Allow time for the first Hugging Face downloads.
 
 Memory: 24 GB is enough, but do not run a language model and the embedding models as separate heavy jobs at the same time (see `docs/final_approach.md`, "Running it").
 
@@ -47,7 +47,7 @@ uv run python -m src.rag.answer "What does Noether's theorem say?"
 uv run python -m src.rag.derivation --id D02
 uv run python -m src.evaluation.retrieval_eval --split dev        # score the pipeline on the development questions
 uv run python -m src.evaluation.report_tables                     # regenerate the results tables
-uv run --group ragas python -m src.evaluation.ragas_eval data/processed/rag_runs/test_new-qwen.json --every 2
+uv run python -m src.evaluation.rag_run --split dev --out demo-smoke --every 40
 ```
 
 Other evaluation commands are in [alternatives/results.md](alternatives/results.md).

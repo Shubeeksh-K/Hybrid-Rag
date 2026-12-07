@@ -95,7 +95,7 @@ Nothing in `src/` or `app/` imports from `alternatives/`. `alternatives/` import
 - `Searcher` is the one-method interface (`retrieve(query, k) -> list[Hit]`) that the answerer, the derivation checker and the evaluation depend on, so tests can use a stand-in.
 
 ### Answering and checking (`src/rag`)
-`Answerer(searcher, llm).ask(question)` retrieves 12 results, packs them into 1,500 tokens (`pack_sources`) and asks the model for a cited answer; `verify` is the mechanical citation check (format only). The demo uses `answer_from` with its own passages. `DerivationChecker(llm, searcher).check(steps, title)` checks step 2 to n in order and stops at the first INVALID; with `searcher=None` it checks without evidence. Replies it cannot read are `unclear`, never `valid`.
+`Answerer(searcher, llm).ask(question)` retrieves 12 results, packs whole chunks with a target of 1,500 tokens (`pack_sources`) and asks the model for a cited answer; `verify` is the mechanical citation check (format only). The demo uses `answer_from` with its own passages. `DerivationChecker(llm, searcher).check(steps, title)` checks step 2 to n in order and stops at the first INVALID; with `searcher=None` it checks without evidence. Replies it cannot read are `unclear`, never `valid`.
 
 ### Evaluation (`src/evaluation`)
 `metrics.py` documents Recall@5, MRR, hit@B and whole@B. `dev_questions()` and `test_questions()` are the only ways the code should read the question sets. **Never choose anything using `test_questions()`**; see section 4.
@@ -104,7 +104,7 @@ Nothing in `src/` or `app/` imports from `alternatives/`. `alternatives/` import
 
 ## 4. Rules that keep the results meaningful
 
-1. **Held-out sets are frozen.** `data/benchmark/test_questions.json` (SHA-1 `293621c85f2723ad6d2de731084ff10aebca0a2f`) and `derivations_test.json` were written and hashed before any round-two experiment and used once. All design choices were made on `questions.json`, `student_questions.json`, `dev_questions.json` and `derivations.json`. If you change something and re-measure on the test set, say that the test set has been seen.
+1. **Held-out sets are frozen.** `data/benchmark/test_questions.json` (SHA-1 `293621c85f2723ad6d2de731084ff10aebca0a2f`) and `derivations_test.json` (SHA-1 `f623c0424465e1d5f81b0faf6125bf854b1a32be`) were reserved for final evaluation. All design choices were made on `questions.json`, `student_questions.json`, `dev_questions.json` and `derivations.json`. If you change something and re-measure on the test set, say that the test set has been seen.
 2. **Gold labels are block ids**, never chunk ids, so every chunker is judged against the same truth.
 3. **`index_text` is the only place the heading path and description are added**, the same for every chunker.
 4. **Date's text stays out of git.**
@@ -128,7 +128,7 @@ uv run python -m src.evaluation.rag_run --split test --out final --retrieve-only
 uv run python -m src.evaluation.rag_run --split test --out final --model qwen3.5:9b
 uv run python -m src.evaluation.derivation_eval --model gemma4:12b --file data/benchmark/derivations_test.json
 uv run --group ragas python -m src.evaluation.ragas_eval data/processed/rag_runs/test_final.json --every 2
-uv run python -m src.evaluation.report_tables
+uv run python -m src.evaluation.report_tables  # reads saved results from data/processed/
 ```
 
 The comparisons of the alternatives are reproduced with the commands in [alternatives/README.md](../alternatives/README.md).

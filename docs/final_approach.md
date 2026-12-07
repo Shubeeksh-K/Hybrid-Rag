@@ -71,7 +71,7 @@ The held-out sets were written and fingerprinted (SHA-1 of the question file) **
 | Metric | Plain meaning |
 |---|---|
 | Recall@5 | Share of questions where a correct passage is in the top 5 results |
-| MRR | Average of 1 ÷ (rank of the first correct result). 1.0 = always first, 0.5 = typically second |
+| MRR | Mean reciprocal rank of the first gold hit in the top 10, with misses scored zero |
 | **hit@1k** | A correct passage **starts within the first 1,000 tokens** of the retrieved text. Every method gets the same text budget, so a method cannot win just by returning huge chunks |
 | **uncut@1k** | The whole correct passage arrives **intact inside one chunk** within 1,000 tokens. This is the only metric that notices a chunker cutting an equation in half |
 
@@ -381,7 +381,7 @@ Check result: **grounded**. Every sentence cites a source that exists ([2], [3],
 
 For the formula question the model explains that the equation "defines the Moller operator for an asymptotically outgoing solution [1]" and also passes the check.
 
-**What the check does and does not prove.** It proves the answer is traceable (every sentence points somewhere). It does **not** prove the cited passage *supports* the sentence. For that we used a hand check against reference answers (below) and Ragas faithfulness (D).
+**What the check does and does not prove.** It proves the answer is traceable (every sentence points somewhere). It does **not** prove the cited passage *supports* the sentence. We also compared answers with reference answers (B4) and used Ragas to score support from retrieved passages (D).
 
 **Alternatives and measurements.**
 
@@ -400,7 +400,7 @@ Held-out, all four combinations of retrieval and model:
 | Original retrieval + qwen3.5:9b | 49 / 60 | 1 | 0 |
 | **Improved retrieval + qwen3.5:9b (final)** | **50 / 60** | 0 | 0 |
 
-The format check mostly measures which *model* follows instructions (26 becomes 49 whatever the retrieval). The better evidence is the **hand check of 20 held-out answers against reference answers**:
+With original retrieval, switching from Granite to Qwen increased citation-check passes from 26 to 49. A human reviewer compared both systems’ answers with the reference answers on 20 held-out questions.
 
 | System | Correct | Partly right | Wrong or no answer |
 |---|---:|---:|---:|
@@ -451,6 +451,8 @@ It does not always work. On D02 (Klein-Gordon from the action, with a sign error
 
 ## C3. Measurements
 
+The figures below use the original evaluator, which credited a correct derivation when no invalid step was flagged, even if a step was unclear. The current evaluator counts those cases as inconclusive. Those runs also predate the direct product-rule sign check for the supported free scalar variation. The original results have yet to be rescored.
+
 | Set | Checker | Retrieved evidence | Right verdict | Errors caught | Right step found | False alarms on correct derivations |
 |---|---|---|---:|---:|---:|---:|
 | Dev (25) | gemma4:e4b (the earlier choice) | yes | 18 / 25 | 13 / 13 | 12 / 13 | 7 / 12 |
@@ -472,7 +474,7 @@ It does not always work. On D02 (Klein-Gordon from the action, with a sign error
 
 ## D1. Retrieval and answer metrics
 
-See section 2 for the retrieval metrics and the held-out discipline. The answer-side measurements are the citation check, the hand check against reference answers (B4), and Ragas below.
+See section 2 for the retrieval metrics and the held-out discipline. The answer-side measurements are the citation check, the human-reviewed comparison against reference answers (B4), and Ragas below.
 
 ## D2. Ragas
 
@@ -499,7 +501,7 @@ See section 2 for the retrieval metrics and the held-out discipline. The answer-
 
 **Reading it.** Three differences are clear: **faithfulness** (+0.19: the answers stick to their sources), **context precision** and **context relevance** (better retrieval puts useful passages first). The rest are within noise at 30 questions. Two metrics cannot discriminate: response groundedness and context relevance sit at or near 1.0 for both systems (ceiling), and context entity recall is uninformative because our reference answers are plain sentences with few named entities. Context utilization and noise sensitivity were not run (they overlap with context precision and cost more).
 
-**Is the judge any good?** Partly. It is a sound detector of irrelevant context: the same answers scored against a **different question's** passages got faithfulness **0.00**, against 0.91 for the real ones. It is a poor detector of *subtly* wrong answers: answers we labelled supported scored 0.96 and unsupported 0.87 (AUC 0.68; it agreed with our label on 8 of 16). So the answer-side scores are an **upper bound** on quality, good for catching badly ungrounded answers; the hand check (B4) is the more sensitive comparison and also favours the final system.
+In the 16-answer check, mean faithfulness fell from 0.91 with the original passages to 0.00 with passages from other questions. The judge scored answers labeled supported at 0.96 and those labeled unsupported at 0.87 (AUC 0.68). At the 0.5 threshold, it agreed with 8 of 16 labels.
 
 ---
 
@@ -514,7 +516,7 @@ See section 2 for the retrieval metrics and the held-out discipline. The answer-
 | Search signals | keyword + symbol + dense, equal weights | single signals, rank fusion, tuned weights | Recall@5 .85 vs ≤ .78; equal weights never beaten |
 | Reranker | bge-reranker-v2-m3 on top 40, not for formulas | no reranker, all questions, blended, other pool sizes | MRR .72 to .80; formula questions worse if reranked |
 | Packing | 1,500-token budget | fixed top-k | leaves room for instructions and answer |
-| Answering | qwen3.5:9b, cited, format-checked | granite4.2:8b, gpt-oss:20b | citation check 50 vs 35 of 60; hand check 17 vs 12 correct of 20 |
+| Answering | qwen3.5:9b, cited, format-checked | granite4.2:8b, gpt-oss:20b | citation check 50 vs 35 of 60; human-reviewed labels 17 vs 12 correct of 20 |
 | Derivation checker | gemma4:12b with retrieved evidence | gemma4:e4b, granite, gpt-oss, no evidence | false alarms 1 vs 6 of 12; verdicts 22 vs 17 of 24 |
 | Evaluation | held-out sets + paired intervals + Ragas | | |
 
@@ -527,7 +529,7 @@ See section 2 for the retrieval metrics and the held-out discipline. The answer-
 - **Scale and scope.** The held-out sets hold 60 questions and 24 derivations from one source document, so one question moves a result by 1.7 points and some intervals include zero.
 - **Completeness.** The hit measures check that a gold passage starts in the retrieved text, not that all of it arrived; the uncut measure checks completeness, but only within one chunk.
 - **Conversational questions** remain the hardest case (77% hit within 1,000 tokens on the held-out set).
-- **Citation check and Ragas.** The citation check is a format check, and the local Ragas judge is lenient on subtly wrong answers (above), so a hand check complements both.
+- **Citation check and Ragas.** The citation check measures format. Ragas gave high faithfulness scores to some unsupported answers, and the 20-question reference comparison provides a human-reviewed check.
 
 ---
 

@@ -103,14 +103,14 @@ def search_tab(budget: int, model: str, rendered: bool) -> None:
 @st.cache_resource(show_spinner="Loading the derivation checker's search ...")
 def evidence_search():
     """The search the derivation checker uses to find evidence (loaded once)."""
-    return evidence_searcher()
+    # On macOS, the evidence model shares memory with the search models and Ollama.
+    return evidence_searcher(device="cpu" if sys.platform == "darwin" else None)
 
 
 def derivation_tab(check_model: str) -> None:
     """Check a derivation step by step."""
     st.write("One step per line. The first line states the premises and is taken as correct.")
-    st.warning("Experimental. On 24 held-out derivations it gave the right verdict on 22, but it is a small "
-               "model: it can still pass a wrong step or flag a correct one.")
+    st.warning("Experimental. Check the explanations before relying on a verdict.")
     examples = json.loads(DERIVATIONS.read_text(encoding="utf-8"))
     pick = st.selectbox("Load an example", [e["id"] for e in examples],
                         format_func=lambda i: f"{i}: {next(e['title'] for e in examples if e['id'] == i)}")
@@ -135,7 +135,7 @@ def derivation_tab(check_model: str) -> None:
         ollama_error(error, check_model)
         return
     if result.first_wrong_step:
-        st.error(f"Step {result.first_wrong_step} was judged wrong.")
+        st.error(f"First step flagged: {result.first_wrong_step}.")
     elif result.unclear_steps:
         st.warning(f"No step judged wrong, but steps {result.unclear_steps} got no clear verdict.")
     else:

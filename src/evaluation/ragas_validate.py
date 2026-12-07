@@ -25,7 +25,7 @@ RECORDS = PROCESSED / "rag_runs/validate_labelled.json"
 
 
 def records() -> list[dict]:
-    """The 16 hand-labelled answers plus a control copy paired with another question's passages."""
+    """The 16 answers with support labels plus a control copy paired with another question's passages."""
     answers = json.loads((PROCESSED / "answers.json").read_text())
     labels = json.loads((BENCHMARK / "answer_labels.json").read_text())["labels"]
     by = {(s, r["id"]): r for s, rows in answers.items() for r in rows}

@@ -51,7 +51,7 @@ Chunkers under the improved setup (hit within 1,000 tokens, formal / conversatio
 
 Descriptions were only built for the two chunkers worth keeping (recursive and equation-aware). The comparison with fixed windows is the one place the new "uncut" metric shows an effect the old metric hid: on formal questions fixed windows deliver the whole gold passage 65% of the time against 88% for recursive chunks, because they cut equations.
 
-### Held-out results (60 questions; scored once)
+### Held-out results (60 questions used for final evaluation)
 
 | Configuration | Hit @1k, formal | Hit @1k, plain | Uncut @1k (both) | Recall@5 | MRR |
 |---|---:|---:|---:|---:|---:|
@@ -85,7 +85,7 @@ Structure-aware chunking again did not win: equation-aware chunks with the full 
 | Original retrieval, qwen3.5:9b | 49/60 | 1 | 0 |
 | Improved retrieval, qwen3.5:9b (the improved system) | 50/60 | 0 | 0 |
 
-Hand check against the reference answers, 20 questions:
+Human-reviewed comparison against the reference answers, 20 questions:
 
 | System | Correct | Partly right | Wrong or no answer |
 |---|---:|---:|---:|
@@ -94,7 +94,7 @@ Hand check against the reference answers, 20 questions:
 
 Improved better on 6, worse on 0 (exact sign test p = 0.031).
 
-The citation check only verifies format (every sentence cites a source that exists). qwen3.5:9b follows the format far better than granite4.2:8b, which is why 26 becomes 49 or 50 whatever retrieval is used. It does not say the answers are right. The hand check against reference answers (20 questions, `data/benchmark/test_answer_labels.json`) is the better evidence: the improved system answered 17 correctly against 12, was never worse on any question, and its one clear miss was an honest "the sources do not say" where the original system gave a wrong reason or wrongly refused.
+With original retrieval, switching from Granite to Qwen raised citation-check passes from 26 to 49. A human reviewer compared both systems’ answers with the reference answers and confirmed 17 of 20 correct for the improved system and 12 of 20 for the original. The labels are in `data/benchmark/test_answer_labels.json`.
 
 ### Ragas
 
@@ -131,9 +131,11 @@ How to read it:
 Two checks on the judge itself (`src/evaluation/ragas_validate.py`, 16 answers I had labelled plus a control, run for faithfulness):
 
 - It is a sound detector of irrelevant context: the same answers scored against another question's passages got faithfulness **0.00**, against 0.91 for the real passages.
-- It is a poor detector of subtly wrong answers: answers I labelled supported scored 0.96 and unsupported 0.87 (AUC 0.68), and its faithfulness agreed with my label on only 8 of 16 answers. Read the answer-side scores as an upper bound on quality; my hand check against the references (above) is the more sensitive comparison and also favours the improved system.
+- It is a poor detector of subtly wrong answers: answers I labelled supported scored 0.96 and unsupported 0.87 (AUC 0.68), and its faithfulness agreed with my label on only 8 of 16 answers. The judge gave high scores even to some unsupported answers.
 
 ### Derivation checking
+
+The figures below use the original evaluator, which credited a correct derivation when no invalid step was flagged, even if a step was unclear. The current evaluator counts those cases as inconclusive. Those runs also predate the direct product-rule sign check for the supported free scalar variation. The original results have yet to be rescored.
 
 | Set | Checker | Evidence | Right verdict | Errors caught | Correct step located | False alarms |
 |---|---|---|---:|---:|---:|---:|
@@ -160,19 +162,20 @@ The model chosen on the 25 development derivations (gemma4:12b) was run once on 
 The comparisons (stages, alternatives) live in `alternatives/`; the final system is scored with `src/`.
 
 ```bash
-uv run python scripts/build_heldout.py && uv run python scripts/build_derivations_test.py   # frozen sets
-uv run python -m src.retrieval.enrich                                                       # about 1 h
-uv run python -m alternatives.evaluation.experiments --stage embed|rerank|enrich|expand|weights|chunks   # development runs
-uv run python -m alternatives.evaluation.experiments --final --name final --configs ...     # held-out, once
-uv run python -m alternatives.evaluation.answer_runs --split test --pipeline '{...}' --out new-qwen --retrieve-only
+shasum data/benchmark/test_questions.json data/benchmark/derivations_test.json             # fingerprint the checked-in sets
+uv run python -m alternatives.chunking.run_all
+uv run python -m src.retrieval.enrich --strategies recursive equation
+uv run python -m alternatives.evaluation.experiments --stage embed                            # repeat with another stage for other dev runs
+uv run python -m alternatives.evaluation.experiments --final --name final --configs '{}' '{"embedder":"qwen3"}' '{"embedder":"qwen3","enrich":true}' '{"embedder":"qwen3","enrich":true,"rerank":true,"rerank_math":false}' '{"strategy":"equation","embedder":"qwen3","enrich":true,"rerank":true,"rerank_math":false}' '{"strategy":"fixed"}' '{"strategy":"equation"}'
+uv run python -m alternatives.evaluation.answer_runs --split test --pipeline '{"embedder":"qwen3","enrich":true,"rerank":true,"rerank_math":false}' --out new-qwen --retrieve-only
 uv run python -m alternatives.evaluation.answer_runs --split test --sources new-qwen --model qwen3.5:9b --out new-qwen
 uv run python -m src.evaluation.derivation_eval --model gemma4:12b --file data/benchmark/derivations_test.json
 uv run --group ragas python -m src.evaluation.ragas_validate
 uv run --group ragas python -m src.evaluation.ragas_eval data/processed/rag_runs/test_new-qwen.json --every 2
-uv run python -m src.evaluation.report_tables          # regenerates every held-out table above
+uv run python -m src.evaluation.report_tables          # reads the saved run files
 ```
 
-The final system alone: `uv run python -m src.evaluation.retrieval_eval --split dev|test` and `src.evaluation.rag_run`. They were written after the held-out numbers above (the experiment scripts moved to `alternatives/`). The rewritten final pipeline was checked against the pre-clean-up one on the 80 development questions only: identical top five results for all 80, identical metrics; positions 6 to 12 differ for 6 questions because a search signal that finds nothing is now left out of the candidate set. The held-out tables above were not re-run.
+The final system alone: `uv run python -m src.evaluation.retrieval_eval --split dev` and `src.evaluation.rag_run`. They were written after the held-out numbers above (the experiment scripts moved to `alternatives/`). The rewritten final pipeline was checked against the pre-clean-up one on the 80 development questions only: identical top five results for all 80, identical metrics; positions 6 to 12 differ for 6 questions because a search signal that finds nothing is now left out of the candidate set. The held-out tables above were not re-run.
 
 ---
 

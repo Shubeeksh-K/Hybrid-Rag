@@ -52,3 +52,24 @@ def test_metrics():
             {"label": 2, "found": 4, "unclear": [3]}, {"label": None, "found": 2, "unclear": []}]
     m = metrics(rows)
     assert (m["detection"], m["caught"], m["location"], m["false_alarm"]) == (3, 2, 1, 1)
+
+
+def test_metrics_distinguishes_inconclusive_from_correct():
+    scores = metrics([
+        {"label": None, "found": None, "unclear": [2]},
+        {"label": None, "found": None, "unclear": []},
+        {"label": 3, "found": 3, "unclear": [2]},
+        {"label": 3, "found": None, "unclear": [3]},
+    ])
+    assert scores["detection"] == 2
+    assert scores["inconclusive"] == 2
+    assert scores["false_alarm"] == 0
+
+
+def test_scalar_product_rule_checks_sign_before_model():
+    correct, wrong = json.loads(DERIVATIONS.read_text(encoding="utf-8"))[:2]
+    correct_result = DerivationChecker(FakeLLM([OK])).check(correct["steps"][:3])
+    wrong_result = DerivationChecker(FakeLLM([OK])).check(wrong["steps"])
+    assert correct_result.steps[-1].verdict == "valid"
+    assert wrong_result.first_wrong_step == 3
+    assert "coefficient" in wrong_result.explanation

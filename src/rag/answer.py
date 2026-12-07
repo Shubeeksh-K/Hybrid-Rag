@@ -84,10 +84,14 @@ def build_prompt(question: str, sources: list[Source]) -> str:
     return "Sources:\n\n" + "\n\n".join(blocks) + f"\n\nQuestion: {question}\nAnswer:"
 
 
+CITATION = re.compile(r"\[\d+(?:\s*,\s*\d+)*\]")
+
+
 def split_sentences(text: str) -> list[str]:
     """Split an answer into sentences, ignoring full stops inside $...$ and keeping a citation with its sentence."""
     masked = re.sub(r"\$[^$]*\$", lambda m: m.group(0).replace(".", "\u0001"), text)
-    parts = re.split(r"(?<=[.!?])\s*((?:\[\d+\])*)\s+(?=[A-Z$\\])", masked)
+    boundary = rf"(?<=[.!?])((?:[^\S\n]*{CITATION.pattern})*)\s+(?=\w|[$\\])"
+    parts = re.split(boundary, masked)
     sentences, i = [], 0
     while i < len(parts):
         sentence = parts[i] + (parts[i + 1] if i + 1 < len(parts) else "")
@@ -99,9 +103,10 @@ def split_sentences(text: str) -> list[str]:
 def verify(text: str, n_sources: int) -> tuple[list[int], list[int], list[str], bool]:
     """Citation check. Returns (cited numbers, invalid numbers, uncited sentences, refused?)."""
     refused = text.strip().rstrip(".").lower() == REFUSAL.rstrip(".").lower()
-    cited = sorted({int(m) for m in re.findall(r"\[(\d+)\]", text)})
+    cited = sorted({int(number) for group in CITATION.findall(text)
+                    for number in group[1:-1].split(",")})
     invalid = [c for c in cited if not 1 <= c <= n_sources]
-    uncited = [] if refused else [s for s in split_sentences(text) if not re.search(r"\[\d+\]", s)]
+    uncited = [] if refused else [s for s in split_sentences(text) if not CITATION.search(s)]
     return cited, invalid, uncited, refused
 
 

@@ -20,6 +20,16 @@ def test_verify_flags_invalid_and_uncited():
     assert cited == [1, 9] and invalid == [9] and len(uncited) == 1 and not refused
 
 
+def test_verify_grouped_citations_and_lowercase_sentence():
+    cited, invalid, uncited, refused = verify(
+        "The equation follows. [1, 3] a boundary term vanishes.", 2
+    )
+    assert cited == [1, 3]
+    assert invalid == [3]
+    assert uncited == ["a boundary term vanishes."]
+    assert not refused
+
+
 def test_verify_refusal_is_grounded():
     assert verify(REFUSAL, 3)[3] is True
 

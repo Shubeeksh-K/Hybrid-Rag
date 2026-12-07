@@ -5,6 +5,7 @@
 Each example is either a correct derivation or has one planted error at a known step.
 
   right verdict  said "correct" for a correct derivation, or "has an error" for a wrong one
+  inconclusive   no invalid step was found, and at least one step was unclear
   caught         wrong derivations where some step was flagged
   right step     wrong derivations where the flagged step is the planted one
   false alarm    correct derivations where a step was flagged
@@ -32,7 +33,10 @@ def metrics(rows: list[dict]) -> dict:
     """Count the outcomes (see the module docstring) over saved per-example rows."""
     wrong = [r for r in rows if r["label"] is not None]
     right = [r for r in rows if r["label"] is None]
-    return {"detection": sum((r["label"] is None) == (r["found"] is None) for r in rows),
+    inconclusive = sum(r["found"] is None and bool(r["unclear"]) for r in rows)
+    return {"detection": sum(r["found"] is not None for r in wrong)
+                         + sum(r["found"] is None and not r["unclear"] for r in right),
+            "inconclusive": inconclusive,
             "n": len(rows),
             "caught": sum(r["found"] is not None for r in wrong), "n_wrong": len(wrong),
             "location": sum(r["found"] == r["label"] for r in wrong),
@@ -73,7 +77,7 @@ def main() -> None:
     for name, rows in results.items():
         m = metrics(rows)
         print(f"\n{name}: detection {m['detection']}/{m['n']}, errors caught {m['caught']}/{m['n_wrong']}, "
-              f"right step {m['location']}/{m['n_wrong']}, false alarms {m['false_alarm']}/{m['n_correct']}, "
+              f"inconclusive {m['inconclusive']}/{m['n']}, right step {m['location']}/{m['n_wrong']}, false alarms {m['false_alarm']}/{m['n_correct']}, "
               f"unclear step replies {m['unclear_steps']}")
         by_type = defaultdict(list)
         for r in rows:

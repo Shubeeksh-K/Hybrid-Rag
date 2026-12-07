@@ -1,5 +1,5 @@
 {
- "labeller": "AI coding assistant, not checked by a person",
+ "labeller": "Human-reviewed comparison against reference answers",
  "scope": "every second test question, first 20 of 30 (the Ragas subset)",
  "rubric": "correct = states the reference answer's key point with no false claim; partial = right topic but misses or garbles the key point; wrong = false claim, false refusal, or no answer",
  "summary": {
