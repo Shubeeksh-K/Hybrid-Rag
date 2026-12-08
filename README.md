@@ -46,7 +46,7 @@ Memory: 24 GB is enough, but do not run a language model and the embedding model
 
 ```bash
 uv run python -m src.rag.answer "What does Noether's theorem say?"
-uv run python -m src.rag.derivation --id D02
+uv run python -m src.rag.derivation --id D04
 uv run python -m src.evaluation.retrieval_eval --split dev        # score the pipeline on the development questions
 uv run python -m src.evaluation.report_tables                     # regenerate the results tables
 uv run python -m src.evaluation.rag_run --split dev --out demo-smoke --every 40

@@ -249,7 +249,7 @@ Faithfulness, context precision, and context relevance had paired intervals abov
 
 ### 6.3 Derivation checking
 
-The figures below use the original evaluator, which credited a correct derivation when no invalid step was flagged, even if a step was unclear. The current evaluator counts those cases as inconclusive. Those runs also predate the direct product-rule sign check for the supported free scalar variation. The original results have yet to be rescored.
+The figures below use the original evaluator, which credited a correct derivation when no invalid step was flagged, even if a step was unclear. The current evaluator counts those cases as inconclusive. The original results have yet to be rescored.
 
 The derivation set has 25 development and 24 held-out examples, each either correct or with one planted error.
 
@@ -291,7 +291,7 @@ ollama pull qwen3.5:9b && ollama pull gemma4:12b
 uv run python -m src.retrieval.enrich                   # about 1 hour
 uv run python -m src.retrieval.build                    # embed and cache the vectors
 uv run streamlit run app/streamlit_app.py
-uv run pytest                                           # 72 tests
+uv run pytest                                           # 74 tests
 ```
 
 The [implementation guide](implementation.md) lists the evaluation commands. To rebuild the held-out tables, run `uv run python -m src.evaluation.report_tables` with the original result JSONs under `data/processed/`. Those files are absent from a fresh checkout.

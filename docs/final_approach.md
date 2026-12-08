@@ -40,7 +40,7 @@ This document explains the system we ended with. Every step has the same four pa
  
  CHECK A DERIVATION (optional)
  ─────────────────────────────
- Steps ──► for each step: search the notes (B1) → LLM judges "does this step follow?" → stop at the first INVALID
+ Steps ──► for each step: search the notes (keyword + symbol + nomic) → LLM judges "does this step follow?" → stop at the first INVALID
 ```
 
 Models used: **Qwen3-Embedding-0.6B** (meaning vectors), **bge-reranker-v2-m3** (reranker), **qwen3.5:9b** (descriptions and answers), **gemma4:12b** (derivation checker, and the Ragas judge). All run locally; nothing is sent to an outside service.
@@ -431,7 +431,7 @@ A student writes a multi-step derivation; the checker finds the **first step tha
 
 Step 1 states the premises and is taken as correct. For each later step *n*:
 
-1. **Search** the notes with the title and step *n* (same search as B1; top 8, packed into 700 tokens).
+1. **Search** the notes with the title and step *n* (evidence search: keyword + symbol + nomic, no reranker; top 8, packed into 700 tokens).
 2. Give gemma4:12b the earlier steps, the retrieved passages and the current step. It must redo the algebra and reply in a fixed format: `REASON: ...` and `VERDICT: VALID` or `INVALID`.
 3. If INVALID, stop and report that step. A reply that cannot be read is recorded as **unclear** (never silently treated as valid), and citations to passages that were not provided are reported.
 
@@ -451,7 +451,7 @@ It does not always work. On D02 (Klein-Gordon from the action, with a sign error
 
 ## C3. Measurements
 
-The figures below use the original evaluator, which credited a correct derivation when no invalid step was flagged, even if a step was unclear. The current evaluator counts those cases as inconclusive. Those runs also predate the direct product-rule sign check for the supported free scalar variation. The original results have yet to be rescored.
+The figures below use the original evaluator, which credited a correct derivation when no invalid step was flagged, even if a step was unclear. The current evaluator counts those cases as inconclusive. The original results have yet to be rescored.
 
 | Set | Checker | Retrieved evidence | Right verdict | Errors caught | Right step found | False alarms on correct derivations |
 |---|---|---|---:|---:|---:|---:|

@@ -135,7 +135,7 @@ Two checks on the judge itself (`src/evaluation/ragas_validate.py`, 16 answers I
 
 ### Derivation checking
 
-The figures below use the original evaluator, which credited a correct derivation when no invalid step was flagged, even if a step was unclear. The current evaluator counts those cases as inconclusive. Those runs also predate the direct product-rule sign check for the supported free scalar variation. The original results have yet to be rescored.
+The figures below use the original evaluator, which credited a correct derivation when no invalid step was flagged, even if a step was unclear. The current evaluator counts those cases as inconclusive. The original results have yet to be rescored.
 
 | Set | Checker | Evidence | Right verdict | Errors caught | Correct step located | False alarms |
 |---|---|---|---:|---:|---:|---:|

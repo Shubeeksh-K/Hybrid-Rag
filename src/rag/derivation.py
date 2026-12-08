@@ -89,31 +89,6 @@ def build_prompt(title: str, steps: list[str], n: int, sources: list[Source]) ->
     return "\n\n".join(parts)
 
 
-def scalar_product_rule(previous: str, current: str) -> tuple[str, str] | None:
-    """Check the free scalar variation when both sides match the supported LaTeX form."""
-    def compact(text: str) -> str:
-        return re.sub(r"\s+|\\[,;!]|\$", "", text)
-
-    prefix = r"\deltaS=\intd^4x["
-    variation = prefix + r"-\partial_\mu\phi\partial^\mu\delta\phi-m^2\phi\delta\phi]"
-    if compact(previous) != variation:
-        return None
-    start = prefix + r"-\partial_\mu(\partial^\mu\phi\delta\phi)+("
-    end = r"\Box\phi-m^2\phi)\delta\phi]"
-    proposed = compact(current)
-    reason = (
-        r"Expanding the total derivative gives "
-        r"$-\partial_\mu(\partial^\mu\phi\,\delta\phi)"
-        r"=-(\Box\phi)\delta\phi-\partial^\mu\phi\,\partial_\mu\delta\phi$. "
-        r"The bulk coefficient of $\Box\phi$ must therefore be $+1$ to recover the previous integrand."
-    )
-    if proposed in (start + end, start + "+" + end):
-        return "valid", reason
-    if proposed == start + "-" + end:
-        return "invalid", reason
-    return None
-
-
 def evidence_searcher(strategy: str = STRATEGY, *, device: str | None = None) -> HybridRetriever:
     """The search the checker uses to find evidence: keyword + symbol + dense (nomic), no reranker.
 
@@ -149,8 +124,7 @@ class DerivationChecker:
         results: list[StepResult] = []
         for n in range(2, len(steps) + 1):
             sources = self.evidence(title, steps[n - 1])
-            algebra = scalar_product_rule(steps[n - 2], steps[n - 1])
-            verdict, reason = algebra or parse_reply(self.llm.chat(SYSTEM, build_prompt(title, steps, n, sources)))
+            verdict, reason = parse_reply(self.llm.chat(SYSTEM, build_prompt(title, steps, n, sources)))
             bad = sorted({int(c) for c in re.findall(r"\[(\d+)\]", reason) if not 1 <= int(c) <= len(sources)})
             results.append(StepResult(n, verdict, reason, sources, bad))
             if verdict == "invalid":
