@@ -18,6 +18,7 @@ import numpy as np
 
 from ..chunking.base import Chunk, index_text
 from ..paths import PROCESSED
+from .model_loading import MODEL_LOAD_LOCK
 
 CACHE_DIR = PROCESSED / "index"
 
@@ -50,12 +51,14 @@ class QwenEmbedder:
         self._model = None
 
     def _load(self):
-        if self._model is None:
-            import torch
-            from sentence_transformers import SentenceTransformer
-            device = "mps" if torch.backends.mps.is_available() else "cpu"
-            self._model = SentenceTransformer(self.model_name, device=device)
-            self._model.max_seq_length = self.max_seq_length
+        with MODEL_LOAD_LOCK:
+            if self._model is None:
+                import torch
+                from sentence_transformers import SentenceTransformer
+                device = "mps" if torch.backends.mps.is_available() else "cpu"
+                model = SentenceTransformer(self.model_name, device=device)
+                model.max_seq_length = self.max_seq_length
+                self._model = model
         return self._model
 
     def embed(self, texts: list[str], kind: str) -> np.ndarray:
@@ -87,12 +90,14 @@ class NomicEmbedder:
         self._model = None
 
     def _load(self):
-        if self._model is None:
-            import torch
-            from sentence_transformers import SentenceTransformer
-            device = self.device or ("mps" if torch.backends.mps.is_available() else "cpu")
-            self._model = SentenceTransformer(self.model_name, device=device, trust_remote_code=True)
-            self._model.max_seq_length = self.max_seq_length
+        with MODEL_LOAD_LOCK:
+            if self._model is None:
+                import torch
+                from sentence_transformers import SentenceTransformer
+                device = self.device or ("mps" if torch.backends.mps.is_available() else "cpu")
+                model = SentenceTransformer(self.model_name, device=device, trust_remote_code=True)
+                model.max_seq_length = self.max_seq_length
+                self._model = model
         return self._model
 
     def embed(self, texts: list[str], kind: str) -> np.ndarray:

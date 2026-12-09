@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .model_loading import MODEL_LOAD_LOCK
+
 RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
 
 
@@ -20,11 +22,12 @@ class Reranker:
         self._seen: dict[tuple[str, str], float] = {}
 
     def _load(self):
-        if self._model is None:
-            import torch
-            from sentence_transformers import CrossEncoder
-            device = "mps" if torch.backends.mps.is_available() else "cpu"
-            self._model = CrossEncoder(self.model_name, device=device, max_length=self.max_length)
+        with MODEL_LOAD_LOCK:
+            if self._model is None:
+                import torch
+                from sentence_transformers import CrossEncoder
+                device = "mps" if torch.backends.mps.is_available() else "cpu"
+                self._model = CrossEncoder(self.model_name, device=device, max_length=self.max_length)
         return self._model
 
     def scores(self, query: str, passages: list[str]) -> np.ndarray:
